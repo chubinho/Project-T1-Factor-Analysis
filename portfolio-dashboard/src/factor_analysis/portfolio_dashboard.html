@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T1 · Факторный анализ портфеля</title>
+<style>
+:root{color-scheme:light;--bg:#eef3f6;--ink:#172a38;--muted:#4e6473;--line:#d8e2e8;--surface:#fff;--nav:#102d3a;--brand:#087d70;--pos:#177a68;--neg:#aa473c;--soft:#ecf7f3;--warn:#7f5118}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+header{background:var(--nav);color:#fff}.wrap{max-width:1280px;margin:auto;padding:0 28px}.hero{padding-top:27px;padding-bottom:24px}.brand{font-size:.76rem;letter-spacing:.11em;text-transform:uppercase;color:#b9d7dc;font-weight:650}.intro{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.65rem,3.8vw,2.52rem);font-weight:690;line-height:1.13;letter-spacing:-.04em;margin:.27em 0 0}h2{font-size:1.14rem;margin:0 0 .55rem}h3{font-size:1rem;margin:0 0 .45rem}.muted,small{color:var(--muted)}p{margin:.45rem 0}.badge{display:inline-block;padding:6px 12px;border:1px solid #609a96;border-radius:20px;font-size:.81rem;color:#d9f9ee}
+nav{display:flex;gap:8px;overflow:auto}button,select{font:inherit}button{cursor:pointer}nav button{white-space:nowrap;min-height:44px;background:transparent;color:#bfdae0;border:0;border-bottom:3px solid transparent;padding:8px 14px}nav button[aria-selected="true"]{color:white;border-color:#76dfc4;font-weight:670}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #159b89;outline-offset:3px}
+main.wrap{padding-top:21px;padding-bottom:44px}.controls,.actions{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.controls label{display:grid;gap:5px;font-weight:650;font-size:.85rem}.controls select{min-width:145px;background:#fff;color:var(--ink);border:1px solid #aebfc8;border-radius:7px;min-height:41px;padding:5px 25px 5px 10px}.controls select:disabled{opacity:.63;cursor:default}.panel,.metric{border:1px solid var(--line);border-radius:11px;background:var(--surface);padding:17px 19px}.grid{display:grid;gap:13px;margin:15px 0}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{border-top:3px solid #bdd0d9}.metric:last-child{border-top-color:#69b9a8}.metric span{display:block;color:var(--muted);font-size:.84rem}.metric strong{display:block;font-size:clamp(1.05rem,2.6vw,1.8rem);line-height:1.22;letter-spacing:-.032em;margin:.3rem 0}.split{grid-template-columns:minmax(0,1.13fr) minmax(0,1fr)}.metric small{display:block;overflow-wrap:anywhere}
+.panel+.panel{margin-top:13px}.grid>.panel{margin:0;min-width:0}.pos{color:var(--pos)}.neg{color:var(--neg)}.warning{border-left:3px solid #c89751;padding:7px 10px;color:var(--warn);background:#fff7e9;margin-top:8px}.info{border-left:3px solid #5bab9c;padding:7px 11px;background:var(--soft);margin-top:8px}
+.actions{margin:.75rem 0}.actions button,.table-link{color:#075b54;background:#fff;border:1px solid #9bb9bb;border-radius:6px;padding:6px 11px;font-size:.85rem;font-weight:630}.table-link{border:0;padding:2px 0;text-decoration:underline;background:transparent}.actions button:hover{background:#e8f4f0}button:disabled{cursor:default;opacity:.5}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 9px;border-bottom:1px solid #e6edf0;vertical-align:top}th{font-size:.8rem;color:var(--muted);background:#f5f8fa}td{font-size:.87rem}.num{text-align:right;white-space:nowrap}.table-scroll{max-height:360px}.table-scroll thead{position:sticky;top:0;z-index:1}
+.bar-row{display:grid;grid-template-columns:minmax(125px,1.05fr) minmax(56px,1fr) max-content;gap:10px;align-items:center;font-size:.84rem;margin:.75rem 0}.bar-row strong{min-width:85px;text-align:right;font-variant-numeric:tabular-nums}.track{position:relative;background:#edf3f5;border-radius:4px;height:12px}.track:before{content:"";position:absolute;inset:0 auto 0 50%;border-left:1px solid #92a9b5}.track b{position:absolute;height:100%;border-radius:3px;background:#50a895}.track b.neg{background:#c87664}
+.flowchart{min-width:390px}.flow-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.78rem}.flow-legend b{display:inline-block;width:10px;height:10px;margin-right:4px}.flow-row{display:grid;grid-template-columns:93px 1fr 105px;align-items:center;gap:8px;margin:.45rem 0;font-size:.79rem}.flow-row div{display:flex;align-items:center;gap:2px}.flow-row i{display:block;height:10px;min-width:0}
+.flow-principal{background:#277d78}.flow-interest{background:#7da9ba}.flow-prepayment{background:#b5843f}.flow-subsidy{background:#726ba8}.flow-negative{background:#bc5f53}.chart{display:block;width:100%;height:205px;margin:.55rem 0}.inline{margin:.68rem 0}.ranking small{display:block}.selector-banner{margin-top:9px}
+details{margin:.55rem 0;border-top:1px solid var(--line);padding:.5rem 0}summary{cursor:pointer;font-size:.9rem;font-weight:650}summary small{font-weight:400}.foot{margin-top:1rem;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:850px){.split{grid-template-columns:1fr}}@media(max-width:560px){.wrap{padding-left:12px;padding-right:12px}.cards{grid-template-columns:1fr}.metric{padding:10px 13px}.controls label{min-width:calc(50% - 6px)}.controls select{min-width:0;max-width:100%}.panel{padding:12px}.bar-row{grid-template-columns:minmax(90px,1fr) minmax(36px,.75fr) max-content;gap:5px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero"><div class="brand">T1 · Economic Capital</div>
+    <div class="intro"><h1>Факторный анализ портфеля</h1><span class="badge" id="source"></span></div>
+  </div>
+  <nav class="wrap" aria-label="Разделы дашборда" role="tablist">
+    <button id="tab-compare" role="tab" aria-controls="compare" aria-selected="true">Сравнение дат</button>
+    <button id="tab-scenario" role="tab" aria-controls="scenario" aria-selected="false" tabindex="-1">Изменение факторов</button>
+    <button id="tab-history" role="tab" aria-controls="history" aria-selected="false" tabindex="-1">Важность факторов</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section id="compare" role="tabpanel" aria-labelledby="tab-compare">
+    <div class="controls"><label>Дата A<select id="date-a"></select></label><label>Дата B<select id="date-b"></select></label></div>
+    <div id="comparison"></div>
+    <div class="panel" id="deal-detail" hidden></div>
+  </section>
+  <section id="scenario" role="tabpanel" aria-labelledby="tab-scenario" hidden>
+    <div class="controls">
+      <label>Дата оценки<select id="scenario-date"></select></label><label>Сделки<select id="scope"></select></label>
+      <label>Сдвиг рыночной кривой, б.п.<select id="market"></select></label>
+      <label>Сдвиг договорной ставки, б.п.<select id="contract"></select></label>
+    </div>
+    <div id="scenario-results"></div>
+  </section>
+  <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden></section>
+  <footer class="foot" id="provenance"></footer>
+</main>
+<script type="application/json" id="data">__PORTFOLIO_PAYLOAD__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const byId = id => document.getElementById(id);
+const esc = value => String(value ?? "—").replace(/[&<>"']/g, char =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
+const fmt = new Intl.NumberFormat("ru-RU", {minimumFractionDigits:2, maximumFractionDigits:2});
+const money = v => v == null ? "—" : fmt.format(v) + " ₽";
+const signed = v => (v >= .005 ? "+" : "") + money(v != null && Math.abs(v) < .005 ? 0 : v);
+const signClass = v => v > .005 ? "pos" : v < -.005 ? "neg" : "";
+const cell = (value, css = "") => `<td class="${css}">${esc(value)}</td>`;
+const headers = names => `<thead><tr>${names.map(name => `<th scope="col">${esc(name)}</th>`).join("")}</tr></thead>`;
+const table = (heads, rows, scroll = false) => `<div class="table-wrap ${scroll ? "table-scroll" : ""}"><table>${headers(heads)}<tbody>${rows.join("")}</tbody></table></div>`;
+const row = cells => `<tr>${cells.join("")}</tr>`;
+const warn = message => `<p class="warning">${esc(message)}</p>`;
+const metric = (label, value, note = "", css = "") =>
+  `<div class="metric"><span>${esc(label)}</span><strong class="${css}">${esc(value)}</strong><small>${esc(note)}</small></div>`;
+const option = (value, label = value) => `<option value="${esc(value)}">${esc(label)}</option>`;
+const shiftLabel = value => value > 0 ? "+" + value : String(value);
+const statuses = {common:"Общая", new:"Новая", exited:"Выбывшая", excluded:"Исключена"};
+const flows = {principal:"Основной долг", interest:"Проценты", prepayment:"Досрочное погашение", subsidy:"Субсидия"};
+const paymentTypes = {ANN:"Аннуитетный",RGM:"Дифференцированный",SIMPLE:"Тело в конце срока",external:"Готовый график"};
+const dateOptions = data.dates.map(day => option(day)).join("");
+let selectedDeal = null;
+let responseMode = "market";
+
+byId("source").textContent = data.manifest.source === "synthetic" ? "Синтетический набор" : "Импортированный набор";
+byId("provenance").textContent = `${data.manifest.dataset_id} · RUB · схема v${data.manifest.schema_version}` +
+  (data.manifest.source === "synthetic" ? ` · генератор ${data.manifest.generator_version} · seed ${data.manifest.seed}` : "") +
+  (data.manifest.input_file ? ` · ${data.manifest.input_file}` : "");
+for (const id of ["date-a", "date-b", "scenario-date"]) byId(id).innerHTML = dateOptions;
+byId("date-a").value = data.default_a;
+byId("date-b").value = byId("scenario-date").value = data.default_b;
+byId("market").innerHTML = data.levels.map(value => option(value, shiftLabel(value))).join("");
+byId("market").value = "0";
+
+const tabs = [...document.querySelectorAll("nav button")];
+function activate(index, focus) {
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("aria-selected", String(i === index));
+    tab.tabIndex = i === index ? 0 : -1;
+    byId(tab.getAttribute("aria-controls")).hidden = i !== index;
+  });
+  if (focus) tabs[index].focus();
+  if (index === 1) renderScenario();
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => activate(i, false));
+  tab.addEventListener("keydown", event => {
+    const next = {ArrowLeft:(i + tabs.length - 1) % tabs.length, ArrowRight:(i + 1) % tabs.length,
+      Home:0, End:tabs.length - 1}[event.key];
+    if (next != null) {event.preventDefault(); activate(next, true);}
+  });
+});
+
+function currentComparison() {return data.comparisons[byId("date-a").value + "/" + byId("date-b").value];}
+function renderComparison() {
+  const c = currentComparison();
+  const max = Math.max(1, ...Object.values(c.components).map(value => Math.abs(value ?? 0)));
+  const contributionBars = Object.entries(c.components).map(([key, amount]) => {
+    const width = 50 * Math.abs(amount ?? 0) / max;
+    const style = amount < 0 ? `right:50%;width:${width}%` : `left:50%;width:${width}%`;
+    const available = c.delta == null ? null : amount;
+    return `<div class="bar-row"><span>${esc(data.components[key])}</span>
+      <div class="track" aria-hidden="true"><b class="${signClass(available)}" style="${available == null ? "width:0" : style}"></b></div>
+      <strong class="${signClass(available)}">${esc(signed(available))}</strong></div>`;
+  }).join("");
+  const deals = c.deals.map((deal, index) => {
+    const a = data.snapshots[c.date_a].deals[deal.deal_id];
+    const b = data.snapshots[c.date_b].deals[deal.deal_id];
+    const ref = b?.status === "active" ? b : a ?? b;
+    return row([`<td><button class="table-link" data-deal="${index}">${esc(deal.deal_id)}</button></td>`,
+      cell(statuses[deal.status]), cell(paymentTypes[ref.payment_type]), cell(money(deal.pv_a), "num"),
+      cell(money(deal.pv_b), "num"), cell(signed(deal.contribution), "num " + signClass(deal.contribution)),
+      cell(deal.reason ?? a?.warning ?? b?.warning ?? "")]);
+  });
+  const relative = c.relative_delta == null ? "Относительное изменение: нет базы" :
+    `Относительное изменение: ${fmt.format(c.relative_delta * 100)}%`;
+  byId("comparison").innerHTML = `
+    <div class="grid cards">${metric("PV будущих потоков · A", money(c.pv_a), c.curve_a)}
+      ${metric("PV будущих потоков · B", money(c.pv_b), c.curve_b)}
+      ${metric(c.complete ? "Изменение между датами" : "Разница на оценённой части", signed(c.delta), relative, signClass(c.delta))}</div>
+    ${c.warnings.map(warn).join("")}
+    <div class="grid split">
+      <div class="panel"><h2>Вклады в изменение</h2>${contributionBars}
+        <small>Порядок расчёта: дата → кривая → потоки. Порядок влияет на распределение совместных эффектов.</small>
+        ${Math.abs(c.components.residual) > c.tolerance_rub ? warn("Остаток превышает допуск 0,01 ₽.") : ""}</div>
+      <div class="panel"><h2>Состав портфеля</h2>
+        ${table(["Группа", "Сделок"], Object.entries(c.counts).map(([key, count]) => row([cell(statuses[key]), cell(count, "num")])))}
+        <p class="info">${esc(c.explanation)}</p></div>
+    </div>
+    <div class="panel"><h2>Изменения по сделкам</h2><p class="muted">Выберите ID, чтобы посмотреть характеристики и будущие потоки.</p>
+      ${deals.length ? table(["Сделка", "Группа", "График", "PV на A", "PV на B", "Вклад", "Причина или ограничение"], deals, true)
+        : '<p class="muted">В сравнении нет активных сделок.</p>'}
+      <div class="actions"><button id="export-compare">Разложение · CSV</button><button id="export-deals">Сделки · CSV</button></div>
+    </div>`;
+  byId("export-compare").onclick = () => exportComparison(c, false);
+  byId("export-deals").onclick = () => exportComparison(c, true);
+  byId("comparison").querySelectorAll("[data-deal]").forEach(button => button.onclick = () => {
+    selectedDeal = c.deals[Number(button.dataset.deal)].deal_id;
+    renderDeal(c, true);
+  });
+  renderDeal(c, false);
+}
+
+function flowChart(rows) {
+  const grouped = new Map();
+  for (const flow of rows) {
+    if (!grouped.has(flow.payment_date)) grouped.set(flow.payment_date, {});
+    const values = grouped.get(flow.payment_date);
+    values[flow.flow_type] = (values[flow.flow_type] || 0) + flow.amount;
+  }
+  if (!grouped.size) return '<p class="muted">Будущих потоков для отображения нет.</p>';
+  const items = [...grouped].slice(0, 12);
+  const max = Math.max(1, ...items.map(([, values]) => Object.values(values).reduce((sum, v) => sum + Math.abs(v), 0)));
+  return `<div class="table-wrap"><div class="flowchart" aria-hidden="true">
+    <div class="flow-legend">${Object.entries(flows).map(([kind, label]) => `<span><b class="flow-${kind}"></b>${label}</span>`).join("")}
+      <span><b class="flow-negative"></b>Отрицательный поток</span></div>
+    ${items.map(([day, values]) => `<div class="flow-row"><span>${day}</span><div>${Object.entries(values)
+    .map(([kind, amount]) => `<i class="flow-${amount < 0 ? "negative" : kind}" style="width:${100 * Math.abs(amount) / max}%"
+      title="${esc(flows[kind] + ": " + money(amount))}"></i>`).join("")}</div>
+    <span class="num">${money(Object.values(values).reduce((sum, amount) => sum + amount, 0))}</span></div>`).join("")}</div></div>
+    ${grouped.size > 12 ? '<small>На диаграмме первые 12 дат выплат. Все потоки доступны в таблице.</small>' : ""}
+    <details><summary>Таблица будущих потоков</summary>
+      ${table(["Дата выплаты", "Тип", "Сумма"], rows.map(flow =>
+          row([cell(flow.payment_date), cell(flows[flow.flow_type]), cell(money(flow.amount), "num")])), true)}</details>`;
+}
+
+function renderDeal(c, focus) {
+  const panel = byId("deal-detail");
+  const detail = c.deals.find(item => item.deal_id === selectedDeal);
+  panel.hidden = !detail;
+  if (!detail) return;
+  const left = data.snapshots[c.date_a].deals[selectedDeal];
+  const right = data.snapshots[c.date_b].deals[selectedDeal];
+  const defaultSide = right?.flows.length || !left?.flows.length ? "b" : "a";
+  panel.innerHTML = `<h2 tabindex="-1" id="deal-heading">${esc(selectedDeal)} · ${statuses[detail.status]}</h2>
+    ${detail.reason ? warn(detail.reason) : ""}
+    ${table(["Характеристика", c.date_a, c.date_b], [
+      row([cell("Остаток долга"), cell(money(left?.outstanding), "num"), cell(money(right?.outstanding), "num")]),
+      row([cell("Договорная ставка"), ...[left,right].map(deal =>
+        cell(deal ? fmt.format(deal.annual_rate * 100) + "%" : "—", "num"))]),
+      row([cell("Тип ставки"), ...[left,right].map(deal => cell(deal ? (deal.rate_type === "fixed" ? "Фиксированная" : "Плавающая") : "—"))]),
+      row([cell("Погашение"), cell(left?.maturity), cell(right?.maturity)])
+    ])}
+    ${Object.keys(detail.factors).length ?
+      table(["Вклад", "Изменение PV"], Object.entries(detail.factors).map(([key, amount]) =>
+        row([cell(data.components[key]), cell(signed(amount), "num " + signClass(amount))]))) : ""}
+    <h3 class="inline">Будущие денежные потоки</h3>
+    <div class="controls"><label>Срез потоков<select id="flow-side">
+      ${option("a", c.date_a + " · A")}${option("b", c.date_b + " · B")}</select></label></div>
+    <div id="deal-flows"></div>`;
+  const select = byId("flow-side");
+  select.value = defaultSide;
+  const draw = () => {
+    const deal = select.value === "a" ? left : right;
+    byId("deal-flows").innerHTML = !deal ? warn("Сделка отсутствует в срезе.") :
+      [deal.error, deal.warning].filter(Boolean).map(warn).join("") + flowChart(deal.flows);
+  };
+  select.onchange = draw;
+  draw();
+  if (focus) byId("deal-heading").focus();
+}
+
+function resetScope() {
+  const prior = byId("scope").value;
+  const grid = data.scenarios[byId("scenario-date").value];
+  byId("scope").innerHTML = option("", "Весь портфель") +
+    Object.keys(grid.scopes).map(deal => option(deal)).join("");
+  if (Object.hasOwn(grid.scopes, prior)) byId("scope").value = prior;
+  renderScenario();
+}
+
+function selectedScenario() {
+  const day = byId("scenario-date").value;
+  const dataset = data.scenarios[day];
+  const id = byId("scope").value;
+  return {day, dataset, id, scope:id ? dataset.scopes[id] : dataset.portfolio};
+}
+
+function drawLine(canvas, points) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.clientWidth || 320, h = canvas.clientHeight || 205, scale = window.devicePixelRatio || 1;
+  canvas.width = w * scale; canvas.height = h * scale; ctx.scale(scale, scale);
+  const min = Math.min(0,...points.map(point => point[1])), max = Math.max(0,...points.map(point => point[1]));
+  const left = 18, right = w - 24, top = 23, bottom = h - 28, x = i => left + i * (right - left) / (points.length - 1);
+  const y = v => bottom - (v - min) / (max - min || 1) * (bottom - top);
+  ctx.strokeStyle = "#b0c1c9"; ctx.beginPath(); ctx.moveTo(left,y(0)); ctx.lineTo(right,y(0));ctx.stroke();
+  ctx.strokeStyle = "#087d70"; ctx.lineWidth = 2; ctx.beginPath();
+  points.forEach((point,i) => i ? ctx.lineTo(x(i),y(point[1])) : ctx.moveTo(x(i),y(point[1]))); ctx.stroke();
+  ctx.font = "12px system-ui"; ctx.textAlign = "center";
+  points.forEach(([level, delta],i) => {
+    ctx.fillStyle = "#087d70"; ctx.beginPath(); ctx.arc(x(i),y(delta),4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#4e6473"; ctx.fillText(shiftLabel(level),x(i),h - 8);
+  });
+}
+
+function renderScenario() {
+  const {day, dataset, id, scope} = selectedScenario();
+  const market = Number(byId("market").value);
+  const select = byId("contract");
+  const previous = select.value || "0";
+  const levels = scope ? Object.keys(scope.values[0]).map(Number).sort((a,b) => a-b) : [0];
+  select.innerHTML = levels.map(value => option(value, shiftLabel(value))).join("");
+  select.value = levels.includes(Number(previous)) ? previous : "0";
+  select.disabled = levels.length === 1;
+  byId("market").disabled = !scope;
+  if (!scope) {
+    byId("scenario-results").innerHTML = warn(`Нет сделок для сценарного расчёта. Исключено: ${Object.keys(dataset.excluded).length}.`) +
+      dataset.warnings.map(warn).join("") +
+      Object.entries(dataset.excluded).map(([name, error]) => warn(name + ": " + error)).join("");
+    return;
+  }
+  const contract = Number(select.value);
+  const grid = scope.values;
+  const v00 = grid[0][0], v10 = grid[market][0], v01 = grid[0][contract], v11 = grid[market][contract];
+  const marketEffect = v10 - v00, contractEffect = v01 - v00, interaction = (v11 - v10) - contractEffect;
+  if (select.disabled) responseMode = "market";
+  const points = responseMode === "contract" ? levels.map(level => [level, grid[market][level] - grid[market][0]]) :
+    data.levels.map(level => [level, grid[level][contract] - grid[0][contract]]);
+  const slopes = points.slice(1).map(([shift,y],index) => (y - points[index][1]) / (shift - points[index][0]));
+  const slopeSpread = (Math.max(...slopes) - Math.min(...slopes)) * 100;
+  const shape = Math.max(...points.map(([,y]) => Math.abs(y))) <= .01 ? "Эффект не различим в выбранном диапазоне." :
+    points.length < 3 ? "Для проверки формы отклика нужно хотя бы три доступных уровня." :
+    slopeSpread <= .01 ? "Отклик линейный в пределах 0,01 ₽ на шаг 100 б.п." :
+      `Наклоны различаются на ${money(slopeSpread)} в пересчёте на 100 б.п.`;
+  const coverage = id ? (scope.reason ?? "Сдвиг договорной ставки применён только к выбранной сделке.") :
+    `Сценарий кривой: ${scope.valued_count} сделок. Изменение договора доступно для ${scope.eligible_count} из них.`;
+  byId("scenario-results").innerHTML = `
+    <p class="muted selector-banner">PV будущих потоков · версия кривой ${esc(dataset.curve_version)} · 100 б.п. = 1 п.п.</p>
+    ${!dataset.coverage_complete ? warn(`Неполный охват. Сделок без оценки: ${Object.keys(dataset.excluded).length}.`) : ""}
+    ${dataset.warnings.map(warn).join("")}
+    ${Object.entries(dataset.excluded).map(([name, error]) => warn(name + ": " + error)).join("")}
+    <div class="grid cards">${metric("Базовый PV", money(v00))}${metric("Сценарный PV", money(v11))}
+      ${metric("Изменение к базе", signed(v11-v00), "Та же дата оценки", signClass(v11-v00))}</div>
+    <p class="info">${esc(coverage)} ${esc(!id && scope.reason ? scope.reason : "")}</p>
+    <div class="grid split">
+      <div class="panel"><h2>Отклик на изменение фактора</h2>
+        <div class="controls"><label>Фактор отклика<select id="response-mode">
+          ${option("market","Рыночная кривая")}${!select.disabled ? option("contract","Договорная ставка") : ""}</select></label></div>
+        <canvas id="response" class="chart" role="img" aria-label="График изменения PV по уровням сдвига в б.п."></canvas>
+        <small>${esc(shape)}</small>
+        <details><summary>Значения графика</summary>${table(["Сдвиг, б.п.", "Изменение PV"], points.map(([shift, delta]) =>
+          row([cell(shiftLabel(shift)), cell(signed(delta), "num " + signClass(delta))])))}</details>
+      </div>
+      <div class="panel"><h2>Совместный эффект факторов</h2>
+        ${select.disabled ? warn("Для выбранных сделок недоступен ненулевой сдвиг договорной ставки.") :
+        table(["Рыночная кривая", "Договор: 0 б.п.", `Договор: ${shiftLabel(contract)} б.п.`], [
+          row([cell("0 б.п."), cell(money(v00), "num"), cell(money(v01), "num")]),
+          row([cell(`${shiftLabel(market)} б.п.`), cell(money(v10), "num"), cell(money(v11), "num")])
+        ]) + `<p>Вклад кривой: <strong>${signed(marketEffect)}</strong></p><p>Вклад ставки договора:
+        <strong>${signed(contractEffect)}</strong></p><p>Добавочный совместный эффект: <strong>${signed(interaction)}</strong></p>
+        <small>Эффект сдвига договорной ставки может зависеть от кривой дисконтирования в рамках модели.</small>`}
+      </div>
+    </div>
+    <div class="actions"><button id="export-scenario">Текущий сценарий · JSON</button></div>`;
+  byId("response-mode").value = responseMode;
+  byId("response-mode").onchange = event => {responseMode = event.target.value; renderScenario();};
+  drawLine(byId("response"), points);
+  byId("export-scenario").onclick = () => download("scenario.json", JSON.stringify({
+    manifest:data.manifest, date:day, curve_version:dataset.curve_version, deal_id:id || null,
+    market_bps:market, contract_bps:select.disabled ? null : contract, coverage_complete:dataset.coverage_complete,
+    v00, v10, v01:select.disabled ? null : v01, v11, delta:v11-v00, market_effect:marketEffect,
+    contract_effect:select.disabled ? null : contractEffect, interaction:select.disabled ? null : interaction,
+    response_factor:responseMode, response_points:points, eligible_count:id ? Number(scope.eligible) : scope.eligible_count,
+    excluded:dataset.excluded, warnings:dataset.warnings
+  }, null, 2), "application/json");
+}
+
+function periodTable(rows) {
+  return table(["Начальная дата","Конечная дата","Наблюдений"],
+    rows.map(item => row([cell(item.date_a),cell(item.date_b),cell(item.count,"num")])));
+}
+function renderHistory() {
+  const h = data.history;
+  const target = byId("history");
+  if (h.status !== "ok") {
+    target.innerHTML = `<div class="panel"><h2>Истории недостаточно</h2>${warn(h.reason)}
+      <p>Сравнение дат и изменение факторов доступны для выбранного набора.</p></div>`;
+    return;
+  }
+  const name = key => data.features[key] ?? key;
+  const levelLabel = (key, value) => {
+    const interval = h.feature_intervals[key]?.[value];
+    if (interval) return `${fmt.format(interval[0])}–${fmt.format(interval[1])}`;
+    return h.payment_types[value] ?? (typeof value === "number" ? fmt.format(value) : value);
+  };
+  const measure = (label, values) => row([cell(label),cell(money(values.mae),"num"),cell(money(values.rmse),"num")]);
+  const fitText = h.fit.nonlinear.mae < h.fit.linear.mae ? "Extra Trees дал меньшую MAE на отложенных переходах." :
+    "Extra Trees не снизил MAE на отложенных переходах.";
+  const nonlinear = h.nonlinear.map(item => `<details><summary>${esc(name(item.feature))}
+    <small>· ${esc(item.status)} · ${item.supported_periods} среза</small></summary>${item.responses.map(period =>
+    `<h3 class="inline">${esc(period.period)}</h3><p>Отклонение от линии: <strong>${signed(period.deviation)}</strong></p>${
+    table(["Средний уровень","Набл.","Средняя ΔPV","Линейный отклик"], period.points.map(point =>
+      row([cell(fmt.format(point.level),"num"),cell(point.n,"num"),cell(signed(point.mean),"num"),cell(signed(point.linear),"num")])))}
+    `).join("")}</details>`).join("");
+  const interactions = h.interactions.map(item => `<details><summary>${esc(name(item.feature_a))} × ${esc(name(item.feature_b))}
+    <small>· ${esc(item.status)} · ${item.supported_periods} среза</small></summary>${item.responses.map(period =>
+    `<h3 class="inline">${esc(period.period)}</h3><p>Разность эффектов: <strong>${signed(period.interaction)}</strong></p>${
+    table([name(item.feature_a), name(item.feature_b), "Набл.", "Средняя ΔPV"], period.cells.map(point =>
+      row([cell(levelLabel(item.feature_a, point.a)),cell(levelLabel(item.feature_b, point.b)),cell(point.n,"num"),cell(signed(point.mean),"num")])))}
+    `).join("")}</details>`).join("");
+  const importance = h.importance.map(item => row([cell(name(item.feature)),cell(signed(item.mean),"num"),
+    cell(money(item.std),"num"),cell(item.reason ?? "")]));
+  target.innerHTML = `
+    <div class="panel"><h2>Временная проверка моделей</h2><p>${esc(h.target)} · ${esc(h.unit)}</p>
+      <p class="muted">Ретроспективный анализ общих оценённых сделок из полных срезов. Фактические сдвиги ставок известны после перехода.</p>
+      <div class="grid split"><div><h3>Обучение · ${h.train_n} наблюдений</h3>${periodTable(h.train)}</div>
+        <div><h3>Проверка · ${h.test_n} наблюдений</h3>${periodTable(h.test)}</div></div>
+      ${table(["Модель","MAE","RMSE"], [measure("Ridge", h.fit.linear),measure("Extra Trees", h.fit.nonlinear)])}
+      <p class="info">${esc(fitText)}</p>
+      <details><summary>Качество по отложенным переходам</summary>${h.per_period.map(item =>
+        `<h3 class="inline">${esc(item.period)} · ${item.n} наблюдений</h3>${table(["Модель","MAE","RMSE"],
+          [measure("Ridge",item.linear),measure("Extra Trees",item.nonlinear)])}`).join("")}</details>
+      </div>
+    <div class="panel ranking"><h2>Глобальная важность признаков</h2>
+      <p class="muted">Рост MAE Extra Trees после перестановки значений признака внутри перехода, ₽. Разброс по восьми повторам.
+        Коррелирующие признаки могут делить важность. Оценка не задаёт знак вклада и не устанавливает причинность.</p>
+      ${table(["Признак","Средний рост MAE","Станд. отклонение","Ограничение"], importance)}
+      <details><summary>Важность по отложенным переходам</summary>${Object.entries(h.importance_per_period).map(([period, rows]) =>
+        `<h3 class="inline">${esc(period)}</h3>${table(["Признак","Рост MAE","Разброс"], rows.map(item =>
+          row([cell(name(item.feature)),cell(signed(item.mean),"num"),cell(money(item.std),"num")]))) }`).join("")}</details></div>
+    <div class="grid split"><div class="panel"><h2>Кандидаты на нелинейность</h2>
+      <p class="muted">Сравнение средних наблюдаемых значений ΔPV с прямой между крайними уровнями.</p>
+      ${nonlinear || "<p>Данных недостаточно для кандидатов с заданной поддержкой и порогом.</p>"}</div>
+      <div class="panel"><h2>Кандидаты на взаимодействие</h2>
+      <p class="muted">Проверено пар признаков: ${h.admissible_pairs}. Сопоставляются четыре группы со сходной разбивкой по уровням.</p>
+      ${interactions || "<p>Данных недостаточно для кандидатов с заданной поддержкой и порогом.</p>"}</div></div>
+    <p class="muted">Минимум ${h.min_cell} наблюдения на уровень или ячейку в переходе. Порог ${money(h.candidates_threshold_rub)}.
+      Наблюдаемые зависимости могут отражать влияние связанных признаков.</p>
+    <div class="actions"><button id="export-history">Глобальные результаты · JSON</button></div>`;
+  byId("export-history").onclick = () => download("history.json",JSON.stringify({
+    manifest:data.manifest, analysis:h
+  },null,2),"application/json");
+}
+
+function download(filename, contents, type) {
+  const url = URL.createObjectURL(new Blob([contents], {type}));
+  const link = document.createElement("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function csvCell(value) {
+  const string = typeof value === "string" && /^[=+@\-\t\r\n]/.test(value) ? "'" + value : String(value ?? "");
+  return '"' + string.replaceAll('"','""') + '"';
+}
+function exportComparison(c, deals) {
+  const prefix = {dataset_id:data.manifest.dataset_id, source:data.manifest.source, currency:data.manifest.currency,
+    date_a:c.date_a, date_b:c.date_b, curve_a:c.curve_a, curve_b:c.curve_b, method:data.manifest.methods.comparison,
+    complete:c.complete};
+  const fields = deals ? ["deal_id","status","pv_a","pv_b","contribution","time","curve","flows","reason"] : ["component","amount"];
+  const values = deals ? c.deals.map(deal => ({...deal,...deal.factors})) :
+    Object.entries({pv_a:c.pv_a,pv_b:c.pv_b,delta:c.delta,...c.components}).map(([component,amount]) => ({component,amount}));
+  const keys = [...Object.keys(prefix),...fields];
+  const rows = [keys, ...values.map(value => keys.map(key => ({...prefix,...value})[key]))];
+  download(deals ? "deals.csv" : "comparison.csv",
+    "\ufeff" + rows.map(values => values.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
+
+for (const id of ["date-a","date-b"]) byId(id).onchange = renderComparison;
+for (const id of ["scope","market","contract"]) byId(id).onchange = renderScenario;
+byId("scenario-date").onchange = resetScope;
+window.addEventListener("resize", () => {if (!byId("scenario").hidden) renderScenario();});
+renderComparison();
+resetScope();
+renderHistory();
+</script>
+</body>
+</html>

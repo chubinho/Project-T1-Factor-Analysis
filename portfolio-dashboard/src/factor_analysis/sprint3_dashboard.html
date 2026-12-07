@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Факторный анализ сделки · Спринт 3</title>
+<style>
+:root{color-scheme:light;--ink:#142c28;--muted:#455f58;--line:#cbd9d2;--green:#124d3d;--accent:#ad511c;--bg:#eef3ee;--card:#fff;--base:#147458;--stress:#b34f24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header{background:#103b31;color:#f5faf6;border-bottom:4px solid #7ab391}
+.header-inner,main{max-width:1450px;margin:auto;padding:24px clamp(18px,4vw,54px)}
+.header-inner{display:flex;justify-content:space-between;align-items:end;gap:20px}h1{font-size:clamp(26px,3.1vw,45px);letter-spacing:-.045em;margin:0;line-height:1.15}
+.kicker{margin:0 0 7px;font-weight:650;font-size:.9rem;color:#bfe0cc}.header-meta{font-size:.9rem;color:#e1f1e7;text-align:right;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(245px,285px) minmax(0,1fr);gap:20px;align-items:start}
+.work{display:grid;gap:16px;min-width:0}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px}
+h2{font-size:1.15rem;letter-spacing:-.017em;margin:0 0 10px}h3{font-size:1rem;margin:0 0 8px}
+.control{display:grid;gap:5px;margin:0 0 12px}label{font-size:.9rem;font-weight:650}
+select,button{font:inherit;border:1px solid #78968a;border-radius:8px;color:var(--ink);min-height:42px;background:#fff}
+select{appearance:none;width:100%;padding:6px 29px 6px 9px;background:#fff linear-gradient(45deg,transparent 50%,#356753 50%) no-repeat calc(100% - 14px) 52%/5px 5px}
+button{padding:6px 10px;cursor:pointer}button:hover{background:#e6f1e9}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #176a51;outline-offset:2px}
+.sidebar button{width:100%;margin-top:5px;font-weight:650;color:var(--green)}
+.meta{font-size:.88rem;color:var(--muted);margin:8px 0}.source{overflow-wrap:anywhere}
+.metrics,.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metric{border-left:3px solid #408364;padding:12px;min-width:0}.metric.emphasis{border-color:var(--accent);background:#fffaf5}
+.metric strong{display:block;font-size:clamp(1.02rem,1.6vw,1.5rem);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.metric span,.metric small{display:block;font-size:.82rem;color:var(--muted)}
+.insight{margin:0;background:#e1efe4;border:1px solid #b6d2bf;border-radius:10px;padding:11px 14px}
+.chart canvas{width:100%;height:220px;display:block}.legend{display:flex;gap:13px;flex-wrap:wrap;margin:0 0 4px;font-size:.83rem;color:var(--muted)}
+.legend b{display:inline-block;width:13px;height:3px;vertical-align:middle;margin-right:4px;background:var(--base)}.legend b.stress{background:var(--stress)}
+.table-wrap{overflow:auto;max-height:340px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 9px;border-bottom:1px solid #e1e9e4;font-size:.88rem;white-space:nowrap}th{background:#edf3ed;color:#27493c;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}tr.active td{background:#e0efe5}.scenario-btn{background:transparent;border:0;border-radius:4px;color:var(--green);padding:0;text-decoration:underline;min-height:30px;text-align:left}
+details summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:12px}.muted{color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
+@media(max-width:700px){.header-inner{display:block}.header-meta{text-align:left;margin:8px 0 0}main{grid-template-columns:1fr}.card{padding:13px}.metric strong{font-size:1.06rem}.chart canvas{height:170px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+  <div><p class="kicker">Economic Capital · Команда 3</p><h1>Факторный анализ сделки</h1></div>
+  <p class="header-meta" id="portfolio"></p>
+</div></header>
+<main>
+<aside class="sidebar card" aria-label="Параметры опыта">
+  <h2>Параметры</h2>
+  <div class="control"><label for="deal">Сделка</label><select id="deal"></select></div>
+  <p class="meta" id="terms"></p>
+  <div class="control" id="mode-control"><label for="mode">Изменяемый фактор</label><select id="mode">
+    <option value="stress">Сценарий ставки</option><option value="payment">Тип платежа</option><option value="day">База начисления процентов</option>
+  </select></div>
+  <div class="control" id="payment-control"><label for="payment">Новый тип платежа</label><select id="payment"></select></div>
+  <div class="control" id="basis-control"><label for="basis">Новая база начисления</label><select id="basis"></select></div>
+  <div class="control"><label for="scenario">Стресс-сценарий</label><select id="scenario"></select></div>
+  <button id="reset" type="button">Вернуть исходные параметры</button>
+  <p class="meta source" id="source"></p>
+</aside>
+<section class="work" aria-label="Результат сравнения">
+  <div class="metrics" id="metrics" aria-live="polite">
+    <div class="card metric"><span>PV по базовой кривой</span><strong id="pv-base"></strong><small id="pv-base-prev"></small></div>
+    <div class="card metric"><span>PV по стрессовой кривой</span><strong id="pv-stress"></strong><small id="pv-stress-prev"></small></div>
+    <div class="card metric emphasis"><span>ΔPV сценария</span><strong id="dpv"></strong><small id="dpv-prev"></small></div>
+    <div class="card metric"><span>Сумма процентов</span><strong id="interest"></strong><small id="interest-prev"></small></div>
+  </div>
+  <p class="insight" id="insight" aria-live="polite"></p>
+  <div class="charts">
+    <section class="card chart"><h2>Кривые доходности</h2>
+      <p class="legend"><span><b></b>База</span><span><b class="stress"></b>Выбранный стресс</span></p>
+      <canvas id="curve-chart" role="img" aria-label="Базовая и стрессовая кривые доходности по срокам"></canvas>
+      <p class="meta" id="curve-note"></p>
+    </section>
+    <section class="card chart"><h2>График платежей</h2>
+      <p class="legend" id="flow-legend"><span><b></b>Исходный график</span><span><b class="stress"></b>После изменения</span></p>
+      <canvas id="flow-chart" role="img" aria-label="Платежи по расчётным периодам"></canvas>
+      <p class="meta" id="flow-note"></p>
+    </section>
+  </div>
+  <section class="card"><h2>Оценки по сценариям</h2>
+    <p class="meta" id="worst"></p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Сценарий</th><th scope="col">PV стресса</th><th scope="col">ΔPV к базе</th></tr></thead><tbody id="scenario-table"></tbody></table></div>
+  </section>
+  <details class="card"><summary>Детализация денежных потоков</summary>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Дата платежа</th><th scope="col">Тело</th><th scope="col">Проценты до</th><th scope="col">Проценты после</th><th scope="col">Досрочное</th><th scope="col">Субсидия</th><th scope="col">Платёж</th></tr></thead><tbody id="flow-table"></tbody></table></div>
+  </details>
+  <details class="card"><summary>Методика и источники</summary>
+    <p>PV — стоимость будущих поступлений по выбранной сделке. ΔPV сценария = PV стресса − PV базы на одну дату. Минимум по шести стрессам показан для выбранной сделки.</p>
+    <p>Учебное дисконтирование: DF = exp(−r × t), где r — годовая доходность в долях, t — фактические дни от оценки / 365. Между узлами интерполируется ставка, за краями берётся ближайшая. Дата оценки сделки условная. Дата рыночного среза и формула DF команды 2 требуют уточнения.</p>
+    <p>Начисление процентов: остаток × договорная ставка × фактические дни / 365 или 360. Генератор задаёт учебные распределения. Для плавающей ставки моделируется один пересмотр после третьего платежа, отдельно от стрессов доходности.</p>
+    <p>Сценарии IRRBB взяты из книги команды 2. Учебный сценарий ключевой ставки предполагает параллельное изменение доходностей на те же п.п. и применяется к дисконтированию. В книге команды 2 связь с ключевой ставкой не задана.</p>
+  </details>
+</section>
+</main>
+<script id="payload" type="application/json">__SPRINT3_PAYLOAD__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('payload').textContent);
+const {curve, deals, payment_types: paymentTypes, day_counts: dayCounts, config} = data;
+const currencies = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0});
+const precise = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2,minimumFractionDigits:2});
+const decimal = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:4});
+const yearLabel = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+const get = id => document.getElementById(id);
+const put = (id, text) => get(id).textContent = text;
+const inputs = Object.fromEntries(['deal','mode','payment','basis','scenario'].map(id => [id,get(id)]));
+const signed = value => (value > 0 ? '+' : '') + precise.format(value);
+const signedRate = value => (value > 0 ? '+' : '') + decimal.format(value);
+const originLabels = {synthetic:'синтетическая',example:'учебный импорт',team1:'импорт команды 1'};
+const options = (select, values) => select.replaceChildren(...values.map(([id,label]) => new Option(label,id)));
+options(inputs.deal, deals.map((d,i) => [i, `${d.deal_id} · ${originLabels[d.origin]}`]));
+options(inputs.scenario, Object.entries(curve.scenarios).map(([id,s]) => [id,s.label]));
+put('portfolio', `${config.count} сделок · дата оценки ${config.valuation_date}`);
+put('source', `Кривые команды 2 · ${curve.source}`);
+let plots = [];
+
+function resetOptions() {
+  const deal = deals[+inputs.deal.value];
+  inputs.mode.value = 'stress';
+  inputs.scenario.value = 'parallel_up';
+  options(inputs.payment, Object.entries(paymentTypes).filter(([id]) => id !== deal.payment_type));
+  options(inputs.basis, Object.keys(dayCounts).filter(id => id !== deal.day_count).map(id => [id,id]));
+}
+
+function metric(id, current, before, compare) {
+  put(id, currencies.format(current));
+  put(id + '-prev', compare ? `Было ${currencies.format(before)} · Δ ${signed(current-before)}` : precise.format(current));
+}
+
+function row(cells, active = false) {
+  const tr = document.createElement('tr');
+  tr.classList.toggle('active',active);
+  for (const value of cells) {
+    const td = document.createElement('td');
+    if (typeof value === 'string') td.textContent = value;
+    else td.append(value);
+    tr.append(td);
+  }
+  return tr;
+}
+
+function plot(id, x, series, tickX, tickY, xUnit) {
+  const canvas = get(id), ctx = canvas.getContext('2d');
+  const width = canvas.clientWidth, height = canvas.clientHeight, scale = window.devicePixelRatio || 1;
+  if (!width || !height) return;
+  canvas.width = Math.round(width*scale);
+  canvas.height = Math.round(height*scale);
+  ctx.scale(scale,scale);
+  const left = 58, right = width-13, top = 10, bottom = height-34;
+  const values = series.flat();
+  const yMin = Math.min(...values), yMax = Math.max(...values);
+  const span = yMax-yMin || Math.max(1,Math.abs(yMax)*.1);
+  const lo = yMin-span*.14, hi = yMax+span*.14;
+  const xMin = x.length === 1 ? 0 : x[0], xMax = x.at(-1);
+  const X = value => left + (right-left)*(value-xMin)/(xMax-xMin || 1);
+  const Y = value => bottom - (bottom-top)*(value-lo)/(hi-lo);
+  ctx.font = '12px system-ui,sans-serif';
+  ctx.fillStyle = '#435c55';
+  ctx.strokeStyle = '#dce8e0';
+  ctx.textAlign = 'right';
+  for(let i=0;i<5;i++) {
+    const value = lo + (hi-lo)*i/4, y=Y(value);
+    ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    ctx.fillText(tickY(value),left-7,y+4);
+  }
+  ctx.textAlign = 'center';
+  for(let i=0;i<5;i++) {
+    const value = xMin+(xMax-xMin)*i/4;
+    ctx.fillText(tickX(value),X(value),bottom+15);
+  }
+  ctx.fillText(xUnit,(left+right)/2,height-2);
+  series.forEach((points,i) => {
+    ctx.strokeStyle = i ? '#b34f24' : '#147458';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    points.forEach((y,n) => n ? ctx.lineTo(X(x[n]),Y(y)) : ctx.moveTo(X(x[n]),Y(y)));
+    ctx.stroke();
+    if (points.length === 1) {
+      ctx.beginPath();ctx.arc(X(x[0]),Y(points[0]),4,0,Math.PI*2);ctx.fill();
+    }
+  });
+}
+
+function render() {
+  const deal = deals[+inputs.deal.value], scenarioId = inputs.scenario.value;
+  const scenario = curve.scenarios[scenarioId];
+  const original = deal.origin === 'synthetic';
+  const mode = original ? inputs.mode.value : 'stress';
+  const compare = mode !== 'stress';
+  const payment = mode === 'payment' ? inputs.payment.value : deal.payment_type;
+  const basis = mode === 'day' ? inputs.basis.value : deal.day_count;
+  const old = deal.variants[original ? `${deal.payment_type}|${deal.day_count}` : 'imported'];
+  const current = deal.variants[original ? `${payment}|${basis}` : 'imported'];
+  put('terms', original ?
+    `${currencies.format(deal.amount)} · ${deal.term_months} мес. · ${decimal.format(deal.annual_rate_pct)}% годовых · ${deal.rate_type === 'fixed' ? 'фикс.' : 'плав.'} · ${deal.payment_type} · ${deal.day_count}` :
+    'Готовые денежные потоки. Доступна оценка по сценариям.');
+  get('mode-control').hidden = !original;
+  get('payment-control').hidden = mode !== 'payment';
+  get('basis-control').hidden = mode !== 'day';
+  get('flow-legend').hidden = !compare;
+
+  metric('pv-base',current.pv_base,old.pv_base,compare);
+  metric('pv-stress',current.pv_stress[scenarioId],old.pv_stress[scenarioId],compare);
+  metric('dpv',current.dpv[scenarioId],old.dpv[scenarioId],compare);
+  metric('interest',current.total_interest,old.total_interest,compare);
+  const flowChange = `Сумма процентов изменилась на ${signed(current.total_interest-old.total_interest)}, PV по базе — на ${signed(current.pv_base-old.pv_base)}.`;
+  let insight = `Платежи зафиксированы. По сценарию «${scenario.label}» стоимость потоков изменилась на ${signed(current.dpv[scenarioId])} относительно базы.`;
+  if(mode === 'payment') insight = `${paymentTypes[deal.payment_type]} → ${paymentTypes[payment]}. ${flowChange}`;
+  if(mode === 'day') insight = `${deal.day_count} → ${basis}. Ставка и даты зафиксированы. ${flowChange}`;
+  put('insight',insight);
+
+  const shifts = scenario.rates.map((rate,i) => rate-curve.base[i]);
+  put('curve-note',scenario.kind === 'synthetic'
+    ? `Учебное допущение: ключевая ставка ${signedRate(scenario.key_rate_shock_pp)} п.п., кривая сдвинута на ту же величину.`
+    : `Сдвиг доходностей от ${signedRate(Math.min(...shifts))} до ${signedRate(Math.max(...shifts))} п.п. · сценарий команды 2`);
+  put('flow-note',compare ? 'Сравнение на одних датах и с одинаковыми кривыми.' :
+    'График зафиксирован для всех сценариев дисконтирования.');
+  put('worst',`Минимальный ΔPV по шести IRRBB-сценариям для сделки — ${precise.format(current.worst_irrbb_dpv)}.`);
+
+  get('scenario-table').replaceChildren(...Object.entries(curve.scenarios).map(([key,item]) => {
+    const button=document.createElement('button');
+    button.type='button';button.className='scenario-btn';button.textContent=item.label;
+    button.addEventListener('click',() => {
+      inputs.scenario.value=key;
+      render();
+      get('scenario-table').querySelector('tr.active button').focus();
+    });
+    return row([button, precise.format(current.pv_stress[key]), signed(current.dpv[key])],key===scenarioId);
+  }));
+  get('flow-table').replaceChildren(...current.rows.map((f,i) => row([
+    f.payment_date,precise.format(f.principal),precise.format(old.rows[i].interest),precise.format(f.interest),
+    precise.format(f.prepayment),precise.format(f.subsidy),precise.format(f.payment)
+  ])));
+  const flows = compare ? [old.rows,current.rows] : [current.rows];
+  plots = [
+    ['curve-chart',curve.tenors,[curve.base,scenario.rates],v=>yearLabel.format(v),v=>yearLabel.format(v)+'%','Срок, лет'],
+    ['flow-chart',current.rows.map((_,i)=>i+1),flows.map(rows=>rows.map(f=>f.payment/1000)),
+      v=>yearLabel.format(v),v=>yearLabel.format(v),'Номер платежа · ось Y, тыс. ₽']
+  ];
+  for(const args of plots) plot(...args);
+}
+
+inputs.deal.addEventListener('change',()=>{resetOptions();render()});
+for(const name of ['mode','payment','basis','scenario']) inputs[name].addEventListener('change',render);
+get('reset').addEventListener('click',()=>{resetOptions();render()});
+window.addEventListener('resize',()=>{for(const args of plots) plot(...args)});
+resetOptions();
+render();
+</script>
+</body>
+</html>

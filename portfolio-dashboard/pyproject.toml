@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "factor-analysis"
+version = "0.1.0"
+description = "Проверяемый анализ изменения готовой метрики между периодами"
+requires-python = ">=3.11"
+dependencies = ["numpy==2.2.6", "pandas==2.3.3", "scikit-learn==1.7.2"]
+
+[project.scripts]
+factor-analysis = "factor_analysis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+factor_analysis = ["report_template.html", "sprint3_dashboard.html", "portfolio_dashboard.html"]

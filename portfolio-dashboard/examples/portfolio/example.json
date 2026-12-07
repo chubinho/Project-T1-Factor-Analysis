@@ -1,0 +1,99 @@
+{
+  "manifest": {
+    "dataset_id": "t1-portfolio-example-v1",
+    "source": "synthetic",
+    "schema_version": 1,
+    "generator_version": "portfolio-v1",
+    "seed": 1206,
+    "currency": "RUB",
+    "convention": {
+      "tenor_unit": "years",
+      "rate_unit": "decimal",
+      "compounding": "continuous",
+      "day_count": "ACT/365",
+      "interpolation": "linear_flat_edges",
+      "flows": "strictly_future"
+    },
+    "valuation_dates": [
+      {
+        "as_of": "2026-08-10",
+        "complete": true
+      },
+      {
+        "as_of": "2026-09-10",
+        "complete": true
+      }
+    ]
+  },
+  "deals": [
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "status": "active", "currency": "RUB", "outstanding": 1668000, "rate_type": "fixed", "annual_rate": 0.1669319109697428, "maturity": "2026-12-10", "payment_type": "ANN", "rebuild": {"day_count": "ACT/365", "term_months": 4}},
+    {"as_of": "2026-09-10", "deal_id": "SYN-001", "status": "closed", "currency": "RUB", "outstanding": 0, "rate_type": "fixed", "annual_rate": 0.1669319109697428, "maturity": "2026-12-10", "payment_type": "ANN"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "status": "active", "currency": "RUB", "outstanding": 1530000, "rate_type": "fixed", "annual_rate": 0.11467417493814651, "maturity": "2027-01-10", "payment_type": "RGM"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "status": "active", "currency": "RUB", "outstanding": 1224000.0, "rate_type": "fixed", "annual_rate": 0.11467417493814651, "maturity": "2027-01-10", "payment_type": "RGM"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "status": "active", "currency": "RUB", "outstanding": 534000, "rate_type": "fixed", "annual_rate": 0.1380286724722515, "maturity": "2027-02-10", "payment_type": "SIMPLE", "rebuild": {"day_count": "ACT/365", "term_months": 6}},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "status": "active", "currency": "RUB", "outstanding": 534000.0, "rate_type": "fixed", "annual_rate": 0.1380286724722515, "maturity": "2027-02-10", "payment_type": "SIMPLE", "rebuild": {"day_count": "ACT/365", "term_months": 5}},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "status": "active", "currency": "RUB", "outstanding": 1030000, "rate_type": "fixed", "annual_rate": 0.12146411341458238, "maturity": "2027-04-10", "payment_type": "ANN", "rebuild": {"day_count": "ACT/365", "term_months": 7}}
+  ],
+  "flows": [
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-09-10/principal", "payment_date": "2026-09-10", "flow_type": "principal", "amount": 408043.11, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-09-10/interest", "payment_date": "2026-09-10", "flow_type": "interest", "amount": 23648.53, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-10-10/principal", "payment_date": "2026-10-10", "flow_type": "principal", "amount": 414404.49, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 17287.15, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-11-10/principal", "payment_date": "2026-11-10", "flow_type": "principal", "amount": 419703.59, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 11988.05, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-12-10/principal", "payment_date": "2026-12-10", "flow_type": "principal", "amount": 425848.81, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-001", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 5842.83, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-09-10/principal", "payment_date": "2026-09-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-09-10/interest", "payment_date": "2026-09-10", "flow_type": "interest", "amount": 14901.36, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-10-10/principal", "payment_date": "2026-10-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 11536.54, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-11-10/principal", "payment_date": "2026-11-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 8940.82, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-12-10/principal", "payment_date": "2026-12-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 5768.27, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2027-01-10/principal", "payment_date": "2027-01-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "2027-01-10/interest", "payment_date": "2027-01-10", "flow_type": "interest", "amount": 2980.27, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-10-10/principal", "payment_date": "2026-10-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 11536.54, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-11-10/principal", "payment_date": "2026-11-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 8940.82, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-12-10/principal", "payment_date": "2026-12-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 5768.27, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2027-01-10/principal", "payment_date": "2027-01-10", "flow_type": "principal", "amount": 306000.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "2027-01-10/interest", "payment_date": "2027-01-10", "flow_type": "interest", "amount": 2980.27, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2026-09-10/interest", "payment_date": "2026-09-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 6058.14, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 6058.14, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2027-01-10/interest", "payment_date": "2027-01-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2027-02-10/principal", "payment_date": "2027-02-10", "flow_type": "principal", "amount": 534000.0, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "2027-02-10/interest", "payment_date": "2027-02-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 6058.14, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 6058.14, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2027-01-10/interest", "payment_date": "2027-01-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2027-02-10/principal", "payment_date": "2027-02-10", "flow_type": "principal", "amount": 534000.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-003", "flow_id": "2027-02-10/interest", "payment_date": "2027-02-10", "flow_type": "interest", "amount": 6260.07, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-10-10/principal", "payment_date": "2026-10-10", "flow_type": "principal", "amount": 142865.75, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-10-10/interest", "payment_date": "2026-10-10", "flow_type": "interest", "amount": 10282.85, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-11-10/principal", "payment_date": "2026-11-10", "flow_type": "principal", "amount": 143996.81, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-11-10/interest", "payment_date": "2026-11-10", "flow_type": "interest", "amount": 9151.79, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-12-10/principal", "payment_date": "2026-12-10", "flow_type": "principal", "amount": 145729.6, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2026-12-10/interest", "payment_date": "2026-12-10", "flow_type": "interest", "amount": 7419.0, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-01-10/principal", "payment_date": "2027-01-10", "flow_type": "principal", "amount": 146985.66, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-01-10/interest", "payment_date": "2027-01-10", "flow_type": "interest", "amount": 6162.94, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-02-10/principal", "payment_date": "2027-02-10", "flow_type": "principal", "amount": 148501.99, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-02-10/interest", "payment_date": "2027-02-10", "flow_type": "interest", "amount": 4646.61, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-03-10/principal", "payment_date": "2027-03-10", "flow_type": "principal", "amount": 150335.37, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-03-10/interest", "payment_date": "2027-03-10", "flow_type": "interest", "amount": 2813.23, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-04-10/principal", "payment_date": "2027-04-10", "flow_type": "principal", "amount": 151584.82, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-004", "flow_id": "2027-04-10/interest", "payment_date": "2027-04-10", "flow_type": "interest", "amount": 1563.77, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-002", "flow_id": "subsidy-demo", "payment_date": "2026-09-10", "flow_type": "subsidy", "amount": 845.25, "currency": "RUB"},
+    {"as_of": "2026-09-10", "deal_id": "SYN-002", "flow_id": "subsidy-demo", "payment_date": "2026-10-10", "flow_type": "subsidy", "amount": 845.25, "currency": "RUB"},
+    {"as_of": "2026-08-10", "deal_id": "SYN-003", "flow_id": "placeholder-demo", "payment_date": "2026-09-10", "flow_type": "prepayment", "amount": 50000, "currency": "RUB", "is_placeholder": true}
+  ],
+  "curves": [
+    {"as_of": "2026-08-10", "curve_id": "RUB-DEMO", "curve_version": "demo-v1/2026-08-10", "currency": "RUB", "scenario_id": "base", "tenors": [0.25, 0.5, 1, 2, 5], "rates": [0.132, 0.129, 0.128, 0.122, 0.114]},
+    {"as_of": "2026-09-10", "curve_id": "RUB-DEMO", "curve_version": "demo-v1/2026-09-10", "currency": "RUB", "scenario_id": "base", "tenors": [0.25, 0.5, 1, 2, 5], "rates": [0.13, 0.1258, 0.1236, 0.1161, 0.106]}
+  ]
+}
