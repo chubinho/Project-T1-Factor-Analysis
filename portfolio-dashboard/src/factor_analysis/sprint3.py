@@ -113,15 +113,17 @@ def payment_dates(start, count):
     return dates
 
 
-def payment_schedule(deal, payment_type, day_count, floating_reset_pp):
+def payment_schedule(deal, payment_type, day_count, floating_reset_pp, *, remaining=None, principal_step=None):
     start = date.fromisoformat(deal["valuation_date"])
     dates = payment_dates(start, deal["term_months"])
+    if remaining is not None:
+        dates = remaining
     periods = [(end - begin).days for begin, end in zip([start, *dates[:-1]], dates)]
     annual_rate = Decimal(str(deal["annual_rate_pct"]))
     reset_pp = Decimal(str(floating_reset_pp))
     denominator = Decimal(DAY_COUNTS[day_count] * 100)
     balance = initial = round_money(deal["amount"])
-    equal_principal = round_money(initial / len(dates))
+    equal_principal = round_money(initial / len(dates)) if principal_step is None else round_money(principal_step)
     floating = deal["rate_type"] == "floating"
     rows = []
     level_payment = Decimal(0)

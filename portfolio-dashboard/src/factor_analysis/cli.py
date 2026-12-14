@@ -61,12 +61,27 @@ def main(argv=None):
     sprint.add_argument("--team1-example", help="CSV с учебным примером импорта")
     sprint.add_argument("--out", default="output/sprint3")
     portfolio = sub.add_parser("portfolio", help="Собрать автономный дашборд факторного анализа портфеля")
-    portfolio.add_argument("--dataset", help="JSON со срезами, потоками и базовыми кривыми")
+    portfolio_input = portfolio.add_mutually_exclusive_group()
+    portfolio_input.add_argument("--dataset", help="JSON со срезами, потоками и базовыми кривыми")
+    portfolio_input.add_argument("--team-snapshot", action="append", nargs=3,
+                                 metavar=("DATE", "COMPOSE_DIR", "CURVE_CSV"),
+                                 help="Дата, папка прогона Team 1, CSV метаданных кривой Team 2; повторить для каждой даты")
+    portfolio.add_argument("--team-kind", choices=("synthetic-control", "unspecified"), default="unspecified",
+                           help="Тип наблюдений, подтверждённый пользователем")
+    portfolio.add_argument("--team-run-index", help="JSON индекса прогонов для сверки ID и версии кривой")
+    portfolio.add_argument("--team-archive", help="ZIP с локальными данными; пути --team-snapshot относительны к архиву")
+    portfolio.add_argument("--curve-history", help="ZIP команды 2 с базовыми кривыми и манифестом")
+    portfolio.add_argument("--book-size", type=int, default=40)
+    portfolio.add_argument("--book-seed", type=int, default=42)
     portfolio.add_argument("--out", default="output/portfolio")
     args = parser.parse_args(argv)
     try:
         if args.command == "portfolio":
-            path = build_portfolio_dashboard(args.out, args.dataset)
+            if (args.team_run_index or args.team_archive) and not args.team_snapshot:
+                raise ValueError("--team-run-index/--team-archive используются вместе с --team-snapshot")
+            path = build_portfolio_dashboard(args.out, args.dataset, args.team_snapshot, args.team_kind,
+                                             args.team_run_index, args.team_archive, args.curve_history,
+                                             args.book_size, args.book_seed)
             print(f"Дашборд портфеля: {path.resolve()}")
             return 0
         if args.command == "sprint3":

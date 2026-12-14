@@ -12,6 +12,7 @@ from .sprint3 import DAY_COUNTS, PAYMENT_TYPES, payment_dates, payment_schedule
 
 CONVENTION = {"tenor_unit": "years", "rate_unit": "decimal", "compounding": "continuous",
               "day_count": "ACT/365", "interpolation": "linear_flat_edges", "flows": "strictly_future"}
+TEAM_CONVENTION = {**CONVENTION, "interpolation": "linear_df_flat_edges", "df_unit": "factor"}
 FLOW_TYPES = ("principal", "interest", "prepayment", "subsidy")
 
 
@@ -78,8 +79,8 @@ def validate(raw, source):
     check(manifest["source"] in ("synthetic", "external"), f"{where}/source", "synthetic или external")
     check(type(manifest["schema_version"]) is int and manifest["schema_version"] == 1
           and manifest["currency"] == "RUB", where, "поддерживаются schema_version=1 и RUB")
-    check(manifest["convention"] == CONVENTION, f"{where}/convention",
-          "ожидаются сроки в годах, ставки в долях и конвенция ACT/365 continuous linear_flat_edges strictly_future")
+    check(manifest["convention"] in (CONVENTION, TEAM_CONVENTION), f"{where}/convention",
+          "ожидается ACT/365 с линейной интерполяцией ставки или DF и отсечением будущих потоков")
     if manifest["source"] == "synthetic":
         fields(manifest, "generator_version seed", where)
         identifier(manifest["generator_version"], f"{where}/generator_version")
@@ -112,6 +113,8 @@ def validate(raw, source):
         maturity = iso(row["maturity"], f"{where}/maturity")
         number(row["outstanding"], 0, 10**12, f"{where}/outstanding")
         number(row["annual_rate"], 0, 1, f"{where}/annual_rate")
+        if "calendar" in row:
+            check(source == "Календарь", where, "поле calendar зарезервировано для встроенного генератора")
         if "rebuild" in row:
             rebuild = row["rebuild"]
             fields(rebuild, "day_count term_months", f"{where}/rebuild")
@@ -158,6 +161,14 @@ def validate(raw, source):
             number(term, 0.001, 100, f"{where}/tenors[{index}]")
             number(rate, -1, 1, f"{where}/rates[{index}]")
         check(all(a < b for a, b in zip(tenors, tenors[1:])), where, "сроки должны строго возрастать")
+        if manifest["convention"] == TEAM_CONVENTION:
+            factors = row.get("discount_factors")
+            check(isinstance(factors, list) and len(factors) == len(tenors), where,
+                  "DF должны соответствовать узлам кривой")
+            for index, factor in enumerate(factors):
+                number(factor, 1e-100, 1e100, f"{where}/discount_factors[{index}]")
+        else:
+            check("discount_factors" not in row, where, "для DF нужна конвенция linear_df_flat_edges")
         curves[day] = row
     check(set(curves) == set(dates), f"{source}/curves",
           f"нет базовой кривой для: {', '.join(str(day) for day in sorted(dates.keys() - curves.keys()))}")
@@ -177,6 +188,20 @@ def load_dataset(path):
 
 
 def rebuild_schedule(deal, annual_rate):
+    if "calendar" in deal:
+        calendar = deal["calendar"]
+        initial, paid = calendar["initial"], calendar["paid"]
+        if annual_rate == deal["annual_rate"]:
+            return payment_schedule(initial, deal["payment_type"], "ACT/365", 0)[paid:]
+        start = date.fromisoformat(initial["valuation_date"])
+        dates = payment_dates(start, initial["term_months"])
+        anchor = dates[paid-1] if paid else start
+        config = {**initial, "valuation_date": str(anchor), "amount": deal["outstanding"],
+                  "annual_rate_pct": annual_rate*100}
+        from .workbook import round_money
+        step = round_money(initial["amount"])/len(dates)
+        return payment_schedule(config, deal["payment_type"], "ACT/365", 0,
+                                remaining=dates[paid:], principal_step=step)
     setup = deal["rebuild"]
     raw = {"valuation_date": deal["as_of"], "term_months": setup["term_months"],
            "annual_rate_pct": annual_rate * 100, "amount": deal["outstanding"], "rate_type": "fixed"}

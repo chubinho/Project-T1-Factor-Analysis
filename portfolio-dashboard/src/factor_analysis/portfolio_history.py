@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .model import make_model, metrics
+from .portfolio import discount_factor
 from .sprint3 import PAYMENT_TYPES, rate_at
 
 NUMERIC = ["outstanding", "term_years", "annual_rate_pct", "contract_move_pp", "curve_move_pp"]
@@ -18,6 +19,7 @@ FEATURES = {
     "curve_move_pp": "Сдвиг кривой на срок до погашения, п.п.",
     "payment_type": "Тип графика", "rate_type": "Тип ставки",
 }
+CALENDAR_FEATURES = {"scheduled_rub": "Плановые платежи за период, ₽", "elapsed_days": "Длина перехода, дни"}
 MIN_PERIODS = 2
 MIN_CELL = 3
 MIN_PERIOD_ROWS = 6
@@ -33,8 +35,12 @@ def history_rows(snapshots):
             if any(deal["status"] != "active" or deal["error"] or deal["warning"] for deal in (before, after)):
                 continue
             term = (date.fromisoformat(before["maturity"]) - date.fromisoformat(a["date"])).days / 365
+            if term <= 0:
+                continue
             initial_rate, end_rate = (
-                rate_at(snap["curve"]["tenors"], snap["curve"]["rates"], term) for snap in (a, b)
+                -math.log(discount_factor(snap["curve"], term)) / term
+                if "discount_factors" in snap["curve"] else rate_at(snap["curve"]["tenors"], snap["curve"]["rates"], term)
+                for snap in (a, b)
             )
             rows.append({"period_id": f'{a["date"]} / {b["date"]}', "date_a": a["date"], "date_b": b["date"],
                          "deal_id": key, "outstanding": before["outstanding"], "term_years": term,
@@ -42,6 +48,9 @@ def history_rows(snapshots):
                          "contract_move_pp": round(100 * (after["annual_rate"] - before["annual_rate"]), 8),
                          "curve_move_pp": round(100 * (end_rate - initial_rate), 8),
                          "payment_type": before["payment_type"], "rate_type": before["rate_type"],
+                         "scheduled_rub": math.fsum(f["amount"] for f in before["flows"]
+                                                    if f["payment_date"] <= b["date"]),
+                         "elapsed_days": (date.fromisoformat(b["date"])-date.fromisoformat(a["date"])).days,
                          "target": after["pv"] - before["pv"]})
     return pd.DataFrame(rows)
 
@@ -161,7 +170,7 @@ def analyze_history(frame, numeric=NUMERIC, categorical=CATEGORICAL, seed=1206):
     periods = periods[periods["count"] >= MIN_PERIOD_ROWS]
     if len(periods) < 4:
         return insufficient
-    test_periods = periods.tail(MIN_PERIODS)
+    test_periods = periods.tail(max(MIN_PERIODS, math.ceil(len(periods)*.2)))
     train_periods = periods[periods["date_b"] < test_periods.iloc[0]["date_a"]]
     if train_periods.empty:
         return insufficient
@@ -171,6 +180,8 @@ def analyze_history(frame, numeric=NUMERIC, categorical=CATEGORICAL, seed=1206):
     forest = make_model(numeric, categorical, seed, trees=96, leaf=2).fit(train, train["target"])
     fit = {"linear": metrics(test["target"], linear.predict(test)),
            "nonlinear": metrics(test["target"], forest.predict(test))}
+    if "scheduled_rub" in numeric:
+        fit["schedule"] = metrics(test["target"], -test["scheduled_rub"])
     per_period = [{"period": period, "n": len(group),
                    "linear": metrics(group["target"], linear.predict(group)),
                    "nonlinear": metrics(group["target"], forest.predict(group))}

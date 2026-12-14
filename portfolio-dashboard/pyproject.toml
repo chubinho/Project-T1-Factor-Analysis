@@ -9,6 +9,9 @@ description = "Проверяемый анализ изменения готов
 requires-python = ">=3.11"
 dependencies = ["numpy==2.2.6", "pandas==2.3.3", "scikit-learn==1.7.2"]
 
+[project.optional-dependencies]
+team = ["pyarrow==24.0.0"]
+
 [project.scripts]
 factor-analysis = "factor_analysis.cli:main"
 
@@ -16,4 +19,4 @@ factor-analysis = "factor_analysis.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-factor_analysis = ["report_template.html", "sprint3_dashboard.html", "portfolio_dashboard.html"]
+factor_analysis = ["report_template.html", "sprint3_dashboard.html", "portfolio_dashboard.html", "portfolio_charts.js", "portfolio_deals.js", "portfolio_deals.css"]
