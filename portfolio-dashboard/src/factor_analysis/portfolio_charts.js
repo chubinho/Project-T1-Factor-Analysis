@@ -117,7 +117,8 @@ function bucketBars(c) {
 }
 
 function answerPanel(c) {
-  const local=!!document.querySelector('meta[name="local-assistant"]');
+  const assistant=document.querySelector('meta[name="local-assistant"]');
+  const local=!!assistant;
   const facts=[];
   const add=(id,text,source)=>facts.push({id,text,source});
   add("summary",describeChange(c),"comparison · "+c.date_a+" → "+c.date_b);
@@ -152,7 +153,7 @@ function answerPanel(c) {
   }
   const panel=byId("answers");
   const prompts=[["summary","Почему изменился PV?"],["curve","Как повлияла кривая?"],["deal","Какая сделка главная?"],["shape","Есть ли нелинейность?"],["scenario","Как связаны сдвиги?"],["history","Что важно на истории?"]];
-  panel.innerHTML=`<summary>Разобрать результат · ${local?"локальная модель":"готовые объяснения"}</summary>
+  panel.innerHTML=`<summary>Разобрать результат · ${local?esc(assistant.dataset.label||"локальная модель"):"готовые объяснения"}</summary>
     <div class="actions">${prompts.filter(([key])=>facts.some(f=>f.id===key)).map(([key,title])=>
       `<button data-question="${key}">${title}</button>`).join("")}</div>
     ${local?'<form class="actions"><input aria-label="Вопрос" placeholder="Задайте вопрос о расчёте" maxlength="500" required><button>Спросить</button></form>':""}
@@ -165,14 +166,22 @@ function answerPanel(c) {
     if(!c.complete) result.innerHTML+=warn("Сравнение охватывает только оценённую часть.");
   }
   panel.querySelectorAll("[data-question]").forEach(el=>el.onclick=()=>show([el.dataset.question]));
+  let pending=false;
   if(local) panel.querySelector("form").onsubmit=async event=>{
     event.preventDefault();
+    if(pending) return;
+    pending=true;
+    const form=event.currentTarget,button=form.querySelector("button");
+    button.disabled=true;
     result.textContent="Выбираю подтверждённые факты…";
     try{
       const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({question:panel.querySelector("input").value,facts})});
+        body:JSON.stringify({question:panel.querySelector("input").value,facts}),signal:AbortSignal.timeout(55000)});
       if(!response.ok) throw Error();
-      show(await response.json());
+      const ids=await response.json();
+      if(!Array.isArray(ids)||ids.some(id=>!facts.some(f=>f.id===id))) throw Error();
+      show(ids);
     }catch{show(["summary"]);result.prepend("Модель недоступна или её ответ отклонён. Показан расчёт. ");}
+    finally{pending=false;button.disabled=false;}
   };
 }

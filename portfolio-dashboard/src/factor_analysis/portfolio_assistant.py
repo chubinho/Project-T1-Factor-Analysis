@@ -1,10 +1,12 @@
-"""Необязательный локальный интерфейс к Ollama. Модель выбирает только ID фактов."""
+"""Локальный сервер дашборда с API МАИ или Ollama."""
 import argparse
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .explanation import OllamaProvider
+from .mai_provider import MAIProvider
 
 
 def select_ids(provider, question, facts):
@@ -46,7 +48,10 @@ def server(directory, provider, port=8765):
             path = allowed.get(self.path)
             if not self.local() or not path or not path.is_file() or not path.resolve().is_relative_to(directory.resolve()):
                 return self.send_error(404)
-            page = path.read_bytes().replace(b"<!--LOCAL_ASSISTANT-->", b'<meta name="local-assistant" content="enabled">')
+            from html import escape
+            label = escape(getattr(provider, "label", "локальная модель"), quote=True)
+            marker = f'<meta name="local-assistant" content="enabled" data-label="{label}">'.encode()
+            page = path.read_bytes().replace(b"<!--LOCAL_ASSISTANT-->", marker)
             self.respond(page, "text/html")
 
         def do_POST(self):
@@ -60,7 +65,8 @@ def server(directory, provider, port=8765):
                 payload = json.loads(self.rfile.read(size))
                 ids = select_ids(provider, payload["question"], payload["facts"])
                 self.respond(json.dumps(ids).encode(), "application/json")
-            except (OSError, KeyError, ValueError, TypeError):
+            except (OSError, KeyError, ValueError, TypeError, AttributeError) as exc:
+                self.log_error("Assistant request failed (%s)", type(exc).__name__)
                 self.send_error(502)
 
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -69,10 +75,24 @@ def server(directory, provider, port=8765):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Локальные вопросы по готовому дашборду")
     parser.add_argument("--out", type=Path, default=Path("output/calendar"))
-    parser.add_argument("--model", required=True, help="Уже установленная локальная модель Ollama")
+    parser.add_argument("--provider", choices=["mai", "ollama"], default="mai")
+    parser.add_argument("--model", help="По умолчанию qwen3.8-flash-next для МАИ")
+    parser.add_argument("--base-url", default="https://api-ai.mai.ru/v1")
+    parser.add_argument("--ca-file", type=Path, default=os.getenv("MAI_CA_FILE"))
+    parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if not (args.out/"index.html").is_file():
         parser.error("Сначала соберите HTML")
-    with server(args.out, OllamaProvider(args.model, "http://127.0.0.1:11434")) as http:
-        print("Откройте http://127.0.0.1:8765/ · остановка Ctrl+C", flush=True)
+    try:
+        if args.provider == "mai":
+            provider = MAIProvider(os.getenv("MAI_API_KEY"), args.model or "qwen3.8-flash-next",
+                                   args.base_url, args.ca_file)
+        else:
+            if not args.model:
+                parser.error("Для Ollama укажите --model")
+            provider = OllamaProvider(args.model, "http://127.0.0.1:11434")
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    with server(args.out, provider, args.port) as http:
+        print(f"Откройте http://127.0.0.1:{args.port}/ · остановка Ctrl+C", flush=True)
         http.serve_forever()
