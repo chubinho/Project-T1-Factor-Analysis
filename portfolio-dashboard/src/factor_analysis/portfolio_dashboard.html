@@ -29,7 +29,7 @@ details{margin:.55rem 0;border-top:1px solid var(--line);padding:.5rem 0}summary
 #scenario-results>.panel{margin-top:14px}
 #loading{padding:16px}
 .actions input{padding:10px;border:1px solid #9bb9bb;border-radius:6px;flex:1;min-width:120px;font:inherit}
-#answers{margin:14px 0;background:#fafffe}
+.ask-box{margin:12px 0;background:#fafffe}.ask-box summary{cursor:pointer;font-weight:650}.ask-box form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ask-box input{flex:1;min-width:145px}.ask-box article{padding:10px 0;border-top:1px solid #dfe9ec;overflow-wrap:anywhere}.ask-box p{margin:8px 0}.ask-box small{display:block;line-height:1.55}.ask-box select{max-width:100%}#answers{margin:14px 0;background:#fafffe}
 /* __DEAL_CSS__ */
 </style>
 </head>
@@ -69,7 +69,7 @@ details{margin:.55rem 0;border-top:1px solid var(--line);padding:.5rem 0}summary
         <div><h2 id="selection"></h2><div class="muted" id="terms"></div></div>
         <label class="asof">Суммы<select id="display-unit"><option value="1">₽</option><option value="1000">тыс. ₽</option></select></label>
       </div>
-      <div id="scenario-results"></div>
+      <details class="panel ask-box" id="scenario-ask" hidden></details><div id="scenario-results"></div>
     </div>
   </section>
   <section id="compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
@@ -254,6 +254,7 @@ function renderComparison() {
     JSON.stringify({manifest:data.manifest, comparison:c},null,2),"application/json");
   byId("comparison").querySelectorAll("[data-deal]").forEach(button => button.onclick = () => {
     selectedDeal = c.deals[Number(button.dataset.deal)].deal_id;
+    answerPanel(c);
     renderDeal(c, true);
   });
   renderDeal(c, false);
@@ -359,6 +360,7 @@ function renderScenario() {
   byId("market").disabled = !scope;
   updatePicker(day, dataset, id, scope);
   if (!scope) {
+    byId("scenario-ask").hidden=true;
     byId("scenario-results").innerHTML = warn(`Нет сделок для сценарного расчёта. Исключено: ${Object.keys(dataset.excluded).length}.`) +
       dataset.warnings.map(warn).join("") +
       Object.entries(dataset.excluded).map(([name, error]) => warn(name + ": " + error)).join("");
@@ -400,6 +402,7 @@ function renderScenario() {
   const result = {day, dataset, id, scope, market, contract, levels, grid, points, shape, shapeTitle, coverage,
     scenarioNote, replayNote, v00, v01, v10, v11, marketEffect, contractEffect, interaction};
   showAnalysis(result);
+  scenarioAssistant(result);
   byId("scenario-results").querySelectorAll("[data-m]").forEach(button=>button.onclick=()=>{
     byId("market").value=button.dataset.m;
     select.value=button.dataset.k;
@@ -517,7 +520,9 @@ function renderHistory() {
       <label>По <select id="impact-to">${dateOptions}</select></label></div>`:
       `<span class="muted">${localDay(data.dates[0])} → ${localDay(data.dates.at(-1))}</span>`}</div>
     ${period?c.warnings.map(warn).join("")+periodImpact(c):modelImpact(h)}
+    <details class="panel ask-box" id="history-ask" hidden></details>
     <div class="actions"><button id="${period?"export-local-ranking":"export-history"}">Скачать ${period?"вклады":"историю"} · JSON</button></div>`;
+  historyAssistant(c,period);
   for(const button of target.querySelectorAll("[data-period]")) button.onclick=()=>{
     historyMode=button.dataset.period;
     renderHistory();

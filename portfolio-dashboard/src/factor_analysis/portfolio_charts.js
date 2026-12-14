@@ -139,6 +139,11 @@ function answerPanel(c) {
   add("history",top?"На проверочных датах сильнее всего выросла средняя абсолютная ошибка после перестановки признака «"+
     data.features[top.feature]+"» (+"+money(top.mean)+"). Это связь в модели, причинность не установлена.":
     h.reason || "Положительный рост ошибки не выявлен.","history.importance");
+  add("balance",`PV: ${money(c.pv_a)} → ${money(c.pv_b)}. Изменение ${signed(c.delta)}. Остаток ${signed(c.components.residual)}. ${c.complete?"Полное покрытие":"Только оценённая часть"}.`,"comparison · "+c.date_a+" → "+c.date_b);
+  if(assistant?.dataset.explain){
+    compareAssistant(c,facts);
+    return;
+  }
   const {day,scope,id}=selectedScenario();
   if(scope){
     const m=+byId("market").value,k=+byId("contract").value,g=scope.values;
@@ -151,6 +156,7 @@ function answerPanel(c) {
       signed(left)+" и "+signed(right)+". "+(Math.abs(left+right)>.01?"Отклик нелинейный. Отклонение от симметрии "+signed(left+right)+".":
       "На этих двух шагах асимметрия в пределах копейки."),"scenarios · "+day+" · "+(id||"portfolio"));
   }
+
   const panel=byId("answers");
   const prompts=[["summary","Почему изменился PV?"],["curve","Как повлияла кривая?"],["deal","Какая сделка главная?"],["shape","Есть ли нелинейность?"],["scenario","Как связаны сдвиги?"],["history","Что важно на истории?"]];
   panel.innerHTML=`<summary>Разобрать результат · ${local?esc(assistant.dataset.label||"локальная модель"):"готовые объяснения"}</summary>
@@ -183,5 +189,155 @@ function answerPanel(c) {
       show(ids);
     }catch{show(["summary"]);result.prepend("Модель недоступна или её ответ отклонён. Показан расчёт. ");}
     finally{pending=false;button.disabled=false;}
+  };
+}
+
+// Вопросы и ответы остаются в памяти вкладки до смены контекста.
+const conversations=new Map();
+const canExplain=()=>!!document.querySelector('meta[data-explain="true"]');
+const fact=(id,text,source)=>({id,text,source});
+function metadata(){
+  const m=data.manifest;
+  return [
+    fact("sample",`Тип данных: ${m.dataset_kind||m.source}. Валюта ${m.currency}.`,"manifest"),
+    fact("pv","PV — текущая стоимость будущих платежей. Это не оценка экономического капитала. Прошедшие платежи в будущий график не входят.","Методика · manifest.convention"),
+    fact("discount","При неизменных положительных будущих поступлениях рост рыночной ставки снижает коэффициент дисконтирования и PV. Чем длиннее срок, тем больше относительная чувствительность отдельного платежа к параллельному сдвигу. 100 б.п. = 1 процентный пункт.","Методика · дисконтирование, "+(m.convention?.compounding||"по условиям расчёта"))
+  ];
+}
+function terms(day,id){
+  const d=data.snapshots[day].deals[id];
+  if(!d) return [];
+  const ref=`snapshots.${day}.deals.${id}`;
+  const rows=[fact("terms_"+day,`${day} · ${id}. Долг ${money(d.outstanding)}, ставка ${fmt.format(d.annual_rate*100)}%, погашение ${d.maturity}, ${paymentTypes[d.payment_type]||d.payment_type}.`,ref)];
+  const totals=new Map();
+  for(const f of d.flows) totals.set(f.flow_type,(totals.get(f.flow_type)||0)+f.amount);
+  if(totals.size) rows.push(fact("flows_"+day,`${id} · будущие суммы без дисконтирования на ${day}. `+[...totals].map(([k,v])=>(flows[k]||k)+" "+money(v)).join(", "),ref+".flows"));
+  return rows;
+}
+function scenarioAssistant(r){
+  if(!canExplain()) return;
+  const {day,id,market,contract,v00,v10,v01,v11,marketEffect,contractEffect,interaction,points}=r;
+  const ref=`scenarios.${day}.${id||"portfolio"}`;
+  const label=`${id||"Весь портфель"} · ${day} · кривая ${market} б.п. · договор ${contract} б.п.`;
+  const facts=[
+    fact("scenario",`${label}. Базовый PV ${money(v00)}, итог ${money(v11)}, изменение ${signed(v11-v00)}. ${r.scenarioNote}`,ref),
+    fact("curve",`Только сдвиг кривой: PV ${money(v10)}, вклад ${signed(marketEffect)}. Платежи фиксированы.`,ref+".market_effect"),
+    fact("scope",r.coverage+" "+(r.dataset.coverage_complete?"":"Покрытие неполное."),ref+".coverage"),
+    fact("shape",`${responseMode==="contract"?"Ставка договора":"Рыночная кривая"} при фиксации другого фактора на выбранном уровне. ${r.shape} Сдвиг (б.п.) и изменение PV относительно нулевого сдвига этого фактора: `+points.map(([x,y])=>x+" → "+signed(y)).join(", "),ref+".response_points")
+  ];
+  if(r.levels.length>1) facts.push(
+    fact("contract",`Только изменение ставки договора: PV ${money(v01)}, вклад ${signed(contractEffect)}. ${r.replayNote}`,ref+".contract_effect"),
+    fact("interaction",`Совместный эффект сверх суммы отдельных: ${signed(interaction)}. Это разница между эффектом изменения ставки договора при сдвинутой и исходной кривой. Уже включён в итог. Остаток ${signed(v11-v00-marketEffect-contractEffect-interaction)}.`,ref+".interaction"));
+  if(id) facts.push(...terms(day,id));
+  askBox("scenario-ask",label,facts,["Почему так изменился PV?","Как читать график?",...(r.levels.length>1?["Как связаны сдвиги?"]:[])]);
+}
+function compareAssistant(c,base){
+  const rows=c.deals;
+  const d=rows.find(x=>x.deal_id===selectedDeal);
+  const title=`${c.date_a} → ${c.date_b} · ${d?d.deal_id:"Весь портфель"}`;
+  const facts=base.filter(f=>f.id!=="history").map(f=>({...f,text:"Портфель. "+f.text}));
+  facts.push(fact("order","Порядок замены: состав, прошедшие платежи, ход времени, кривая, изменение будущего графика. Вклады зависят от порядка.","comparison.attribution_order"));
+  const choices=`<select aria-label="Детализация ответа"><option value="">Весь портфель</option>${rows.map(x=>`<option value="${esc(x.deal_id)}" ${x===d?"selected":""}>Сделка ${esc(x.deal_id)}</option>`).join("")}</select>`;
+  if(d){
+    const ref="comparison.deals."+d.deal_id;
+    facts.push(fact("selected",`Сделка ${d.deal_id} · ${statuses[d.status]}. PV ${money(d.pv_a)} → ${money(d.pv_b)}. Вклад ${signed(d.contribution)}. ${d.reason||""}`,ref));
+    for(const [k,v] of Object.entries(d.factors)) facts.push(fact("detail_"+k,`${d.deal_id} · ${data.components[k]} ${signed(v)}`,ref+".factors."+k));
+    for(const day of new Set([c.date_a,c.date_b])) facts.push(...terms(day,d.deal_id));
+    const s=d.schedule_comparison;
+    if(s) facts.push(fact("schedule",`${d.deal_id} · по графику с ${s.from} до ${s.to} прошли платежи. Тело ${money(s.passed.principal)}, проценты ${money(s.passed.interest)}, досрочно ${money(s.passed.prepayment)}. Изменённых пар дата/тип в оставшемся графике: ${s.changed_keys}, максимальная разница ${money(s.max_amount_difference)}. Прошедший срок не подтверждает фактическую оплату.`,ref+".schedule_comparison"));
+  }
+  askBox("answers",title,facts,[d?"Объясни вклад выбранной сделки":"Почему изменился PV?",d?"Изменился ли график?":"Какая сделка главная?","Как повлияла кривая?"],choices);
+  byId("answers").querySelector("select").onchange=e=>{
+    selectedDeal=e.target.value||null;
+    renderDeal(c,false);
+    answerPanel(c);
+  };
+}
+function historyAssistant(c,period){
+  if(!canExplain()) return;
+  const h=data.history;
+  const title=period?c.date_a+" → "+c.date_b:"История · "+data.dates[0]+" → "+data.dates.at(-1);
+  const facts=period?[fact("summary",describeChange(c)+" Остаток "+signed(c.components.residual)+(c.complete?".":". Покрытие неполное."),"comparison"),
+    ...c.ranking.map((r,i)=>fact("rank"+i,data.components[r.factor]+" "+signed(r.amount),"comparison.components."+r.factor))]:
+    [fact("method",h.reason||"Важность — средний рост абсолютной ошибки при перестановке признака на проверочных переходах. Не вклад в PV и не доказательство причинности.","history.importance"),
+    ...(h.importance||[]).slice(0,15).map((r,i)=>fact("rank"+i,(data.features[r.feature]||r.feature)+" "+signed(r.mean),"history.importance."+r.feature)),
+    ...["nonlinear","interactions"].flatMap(k=>(h[k]||[]).slice(0,6).map((r,i)=>fact(k+i,[r.feature,r.feature_a,r.feature_b].filter(Boolean).map(n=>data.features[n]||n).join(" × ")+" · "+r.status,"history."+k+"."+i)))];
+  askBox("history-ask",title,facts,[period?"Что сильнее всего повлияло на PV?":"Как понимать важность факторов?"]);
+}
+
+function askBox(key,label,items,prompts,choices=""){
+  const panel=byId(key);
+  const facts=[fact("context",label,"Выбор в дашборде"),...items,...metadata()];
+  const signature=JSON.stringify([label,facts,choices]);
+  const prev=conversations.get(key);
+  if(prev?.signature===signature && prev.panel===panel) return;
+  prev?.controller?.abort();
+  const chat={signature,panel,turns:prev?.signature===signature?prev.turns:[]};
+  conversations.set(key,chat);
+  panel.classList.add("ask-box");
+  panel.hidden=false;
+  panel.open=prev?.panel.open||panel.open;
+  panel.innerHTML=`<summary>Разобрать результат · LLM МАИ</summary>
+    <div class="between"><b>${esc(label)}</b>${choices}</div>
+    <div class="actions">${prompts.map(q=>`<button type="button" data-prompt>${esc(q)}</button>`).join("")}</div>
+    <div class="discussion" aria-live="polite"></div>
+    <form><input aria-label="Вопрос" placeholder="Задайте вопрос или уточните ответ" maxlength="500" required>
+    <button>Спросить</button><button type="button" data-clear>Очистить</button></form>
+    <small>«Спросить» передаёт в API МАИ вопрос, до трёх прошлых вопросов и факты расчёта, включая ID и суммы. При смене расчёта диалог сбрасывается.</small>
+    <details><summary>Данные для ответа</summary>${facts.map(f=>`<p>${esc(f.text)}<small>${esc(f.source)}</small></p>`).join("")}</details>`;
+  const form=panel.querySelector("form"),input=form.querySelector("input"),send=form.querySelector("button");
+  const discussion=panel.querySelector(".discussion");
+  const lookup=new Map(facts.map(f=>[f.id,f]));
+  const draw=()=>discussion.innerHTML=chat.turns.map(t=>
+    `<article><b>${esc(t.question)}</b>${t.note?`<p>${esc(t.note)}</p>`:""}${t.blocks.map(b=>
+      `<p>${esc(b.text)}</p>${[...new Set(b.refs)].map(k=>{
+        const f=lookup.get(k);
+        return `<small>${esc(f.text)} · [${esc(f.source)}]</small>`;
+      }).join("")}`).join("")}</article>`).join("");
+  draw();
+  panel.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{
+    input.value=b.textContent;
+    input.focus();
+  });
+  form.querySelector("[data-clear]").onclick=()=>{
+    chat.controller?.abort();
+    chat.controller=null;
+    chat.turns=[];
+    send.disabled=false;
+    input.value="";
+    draw();
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const question=input.value.trim();
+    if(chat.controller||!question) return;
+    const controller=chat.controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),100000);
+    const history=chat.turns.filter(t=>t.blocks.length&&!t.failed).slice(-3).map(t=>t.question);
+    const turn={question,blocks:[],note:"Готовлю объяснение и проверяю источники…"};
+    chat.turns=[...chat.turns.slice(-4),turn];
+    input.value="";
+    send.disabled=true;
+    draw();
+    try{
+      const response=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({mode:"explain",question,facts,history}),signal:controller.signal});
+      if(!response.ok) throw Error();
+      const {blocks}=await response.json();
+      if(!Array.isArray(blocks)||blocks.some(b=>!b.refs?.length||b.refs.some(k=>!lookup.has(k)))) throw Error();
+      turn.blocks=blocks;
+      turn.note=blocks.length?"":"В переданных фактах нет подтверждённого ответа. "+(choices?"Выберите нужную сделку в списке или уточните период.":"Уточните вопрос по выбранным факторам.");
+    }catch{
+      turn.note="Модель недоступна или проверка ответа не пройдена. Ниже данные дашборда.";
+      turn.blocks=[{text:"",refs:[lookup.has("selected")?"selected":items[0].id]}];
+      turn.failed=true;
+    }finally{
+      clearTimeout(timer);
+      if(chat.controller===controller){
+        chat.controller=null;
+        send.disabled=false;
+        draw();
+      }
+    }
   };
 }
