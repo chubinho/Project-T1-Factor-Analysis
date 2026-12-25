@@ -13,6 +13,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class MAIProvider:
     label = "LLM МАИ"
+    name = "mai"
 
     def __init__(self, api_key, model="qwen3.8-flash-next",
                  base_url="https://api-ai.mai.ru/v1", ca_file=None, timeout=45):

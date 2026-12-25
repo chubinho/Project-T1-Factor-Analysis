@@ -21,6 +21,6 @@ def save_report(report, explanation, directory):
     payload = json.dumps({"report": report, "facts": fact_catalog(report), "explanation": explanation,
                           "translations": {"flags": FLAGS, "shapes": SHAPES}},
                          ensure_ascii=False, allow_nan=False).replace("<", "\\u003c").replace("&", "\\u0026")
-    rendered = template.replace("__PAYLOAD__", payload).replace("__TITLE__", html.escape(report["config"]["target"]))
+    rendered = template.replace("__TITLE__", html.escape(report["config"]["target"])).replace("__PAYLOAD__", payload, 1)
     (directory / "report.html").write_text(rendered, encoding="utf-8")
     return directory / "report.html"

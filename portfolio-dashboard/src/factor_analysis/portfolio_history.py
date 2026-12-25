@@ -32,7 +32,8 @@ def history_rows(snapshots):
             continue
         for key in sorted(a["deals"].keys() & b["deals"].keys()):
             before, after = a["deals"][key], b["deals"][key]
-            if any(deal["status"] != "active" or deal["error"] or deal["warning"] for deal in (before, after)):
+            if any(deal["status"] != "active" or deal["error"] or deal["warning"]
+                   or deal["annual_rate"] is None for deal in (before, after)):
                 continue
             term = (date.fromisoformat(before["maturity"]) - date.fromisoformat(a["date"])).days / 365
             if term <= 0:

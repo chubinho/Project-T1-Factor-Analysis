@@ -1,0 +1,1133 @@
+{
+  "request": {
+    "mode": "team-runs",
+    "dataset": {
+      "runs": [
+        {
+          "run_id": "10000000-0000-0000-0000-000000000002",
+          "portfolio_id": "loans",
+          "snapshot_id": "snap-b",
+          "as_of": "2026-02-02",
+          "revision": "revision-2026-02-02",
+          "deal_count": 1,
+          "cards": {
+            "101": {
+              "deal_id": "101",
+              "current_principal_amt": 100,
+              "interest_rate": 0.1,
+              "currency_id": 643,
+              "discriminator": 2,
+              "rate_type_cd": 1,
+              "deal_dttm": "2025-01-01",
+              "maturity_dttm": "2026-12-31",
+              "product": "loan"
+            }
+          },
+          "payments": [
+            {
+              "deal": "101",
+              "sequence": 0,
+              "date": "2026-12-31",
+              "event": "principal",
+              "amount": "100",
+              "currency": "643",
+              "scenario": "base"
+            }
+          ]
+        },
+        {
+          "run_id": "10000000-0000-0000-0000-000000000001",
+          "portfolio_id": "loans",
+          "snapshot_id": "snap-a",
+          "as_of": "2026-01-02",
+          "revision": "revision-2026-01-02",
+          "deal_count": 1,
+          "cards": {
+            "101": {
+              "deal_id": "101",
+              "current_principal_amt": 100,
+              "interest_rate": 0.1,
+              "currency_id": 643,
+              "discriminator": 2,
+              "rate_type_cd": 1,
+              "deal_dttm": "2025-01-01",
+              "maturity_dttm": "2026-12-31",
+              "product": "loan"
+            }
+          },
+          "payments": [
+            {
+              "deal": "101",
+              "sequence": 0,
+              "date": "2026-12-31",
+              "event": "principal",
+              "amount": "100",
+              "currency": "643",
+              "scenario": "base"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "response": {
+    "manifest": {
+      "dataset_id": "loans",
+      "source": "external",
+      "schema_version": 1,
+      "currency": "RUB",
+      "convention": {
+        "tenor_unit": "years",
+        "rate_unit": "decimal",
+        "compounding": "continuous",
+        "day_count": "ACT/365",
+        "interpolation": "linear_df_flat_edges",
+        "flows": "strictly_future",
+        "df_unit": "factor"
+      },
+      "valuation_dates": [
+        {
+          "as_of": "2026-01-02",
+          "complete": true
+        },
+        {
+          "as_of": "2026-02-02",
+          "complete": true
+        }
+      ],
+      "team_runs": [
+        {
+          "run_id": "10000000-0000-0000-0000-000000000001",
+          "snapshot_id": "snap-a",
+          "as_of": "2026-01-02",
+          "revision": "revision-2026-01-02"
+        },
+        {
+          "run_id": "10000000-0000-0000-0000-000000000002",
+          "snapshot_id": "snap-b",
+          "as_of": "2026-02-02",
+          "revision": "revision-2026-02-02"
+        }
+      ],
+      "team_synthetic": false,
+      "curve_source": "mart.v_irrbb_curve · cbr/zcyc/RUB",
+      "curve_versions": {
+        "2026-01-02": {
+          "curve_id": "10",
+          "curve_version": "1"
+        },
+        "2026-02-02": {
+          "curve_id": "10",
+          "curve_version": "2"
+        }
+      },
+      "methods": {
+        "valuation": "Команда 2 · RUB base · линейная интерполяция DF, ACT/365, плоские края",
+        "comparison": "Состав и последовательные вклады: прошедшие платежи → ход времени → кривая → прогноз потоков",
+        "scenarios": "Параллельный сдвиг узлов кривой при заданных потоках",
+        "history": "Ridge и Extra Trees, временной holdout, перестановка исходных признаков внутри перехода"
+      },
+      "history_level": "deal/adjacent_periods",
+      "history_target_unit": "RUB"
+    },
+    "dates": ["2026-01-02", "2026-02-02"],
+    "default_a": "2026-01-02",
+    "default_b": "2026-02-02",
+    "snapshots": {
+      "2026-01-02": {
+        "date": "2026-01-02",
+        "complete": true,
+        "curve": {
+          "as_of": "2026-01-02",
+          "currency": "RUB",
+          "scenario_id": "base",
+          "curve_id": "10",
+          "curve_version": "1",
+          "curve_run_id": "1",
+          "tenors": [
+            0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0,
+            3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75
+          ],
+          "rates": [
+            0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11,
+            0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11
+          ],
+          "discount_factors": [
+            0.972874682553454, 0.9464851479534838, 0.9208114378568045,
+            0.8958341352965282, 0.8715343499971578, 0.8478937040879159,
+            0.8248943182036034, 0.8025187979624785, 0.7807502208109257,
+            0.7595721232249685, 0.7389684882589442, 0.7189237334319262,
+            0.6994226989427291, 0.6804506362045877, 0.661993196690834,
+            0.6440364210831414, 0.6265667287141238, 0.6095709072963093,
+            0.5930361029297179
+          ]
+        },
+        "deals": {
+          "101": {
+            "as_of": "2026-01-02",
+            "deal_id": "101",
+            "status": "active",
+            "currency": "RUB",
+            "outstanding": 100,
+            "start_date": "2025-01-01",
+            "maturity": "2026-12-31",
+            "annual_rate": 0.1,
+            "rate_type": "fixed",
+            "payment_type": "RGM",
+            "product": "loan",
+            "pv": 89.63815830238767,
+            "flows": [
+              {
+                "deal_id": "101",
+                "as_of": "2026-01-02",
+                "currency": "RUB",
+                "flow_id": "0",
+                "flow_type": "principal",
+                "source_type": "principal",
+                "payment_date": "2026-12-31",
+                "amount": 100.0
+              }
+            ],
+            "error": null,
+            "warning": null
+          }
+        }
+      },
+      "2026-02-02": {
+        "date": "2026-02-02",
+        "complete": true,
+        "curve": {
+          "as_of": "2026-02-02",
+          "currency": "RUB",
+          "scenario_id": "base",
+          "curve_id": "10",
+          "curve_version": "2",
+          "curve_run_id": "2",
+          "tenors": [
+            0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0,
+            3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75
+          ],
+          "rates": [
+            0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12,
+            0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+          ],
+          "discount_factors": [
+            0.9704455335485082, 0.9417645335842487, 0.9139311852712282,
+            0.8869204367171575, 0.8607079764250578, 0.835270211411272,
+            0.8105842459701871, 0.7866278610665535, 0.7633794943368531,
+            0.7408182206817179, 0.7189237334319262, 0.697676326071031,
+            0.6770568744981647, 0.6570468198150567, 0.6376281516217733,
+            0.6187833918061408, 0.6004955788122659, 0.5827482523739896,
+            0.5655254386995371
+          ]
+        },
+        "deals": {
+          "101": {
+            "as_of": "2026-02-02",
+            "deal_id": "101",
+            "status": "active",
+            "currency": "RUB",
+            "outstanding": 100,
+            "start_date": "2025-01-01",
+            "maturity": "2026-12-31",
+            "annual_rate": 0.1,
+            "rate_type": "fixed",
+            "payment_type": "RGM",
+            "product": "loan",
+            "pv": 89.66887074271229,
+            "flows": [
+              {
+                "deal_id": "101",
+                "as_of": "2026-02-02",
+                "currency": "RUB",
+                "flow_id": "0",
+                "flow_type": "principal",
+                "source_type": "principal",
+                "payment_date": "2026-12-31",
+                "amount": 100.0
+              }
+            ],
+            "error": null,
+            "warning": null
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "2026-01-02": {
+        "scopes": {
+          "101": {
+            "values": {
+              "-200": {
+                "0": 91.43869997445387
+              },
+              "-100": {
+                "0": 90.5339468847852
+              },
+              "0": {
+                "0": 89.63815830238767
+              },
+              "100": {
+                "0": 88.75124531238221
+              },
+              "200": {
+                "0": 87.87311988248953
+              }
+            },
+            "eligible": false,
+            "reason": "Готовые потоки: пересчёт договорной ставки недоступен."
+          }
+        },
+        "excluded": {},
+        "coverage_complete": true,
+        "warnings": [],
+        "portfolio": {
+          "values": {
+            "-200": {
+              "0": 91.43869997445387
+            },
+            "-100": {
+              "0": 90.5339468847852
+            },
+            "0": {
+              "0": 89.63815830238767
+            },
+            "100": {
+              "0": 88.75124531238221
+            },
+            "200": {
+              "0": 87.87311988248953
+            }
+          },
+          "eligible": false,
+          "eligible_count": 0,
+          "valued_count": 1,
+          "reason": "У оценённых сделок нет доступного пересчёта потока."
+        },
+        "date": "2026-01-02",
+        "curve_version": "1",
+        "curve_id": "10"
+      },
+      "2026-02-02": {
+        "scopes": {
+          "101": {
+            "values": {
+              "-200": {
+                "0": 91.3121256432185
+              },
+              "-100": {
+                "0": 90.48670227977787
+              },
+              "0": {
+                "0": 89.66887074271229
+              },
+              "100": {
+                "0": 88.85856013420728
+              },
+              "200": {
+                "0": 88.0557002272079
+              }
+            },
+            "eligible": false,
+            "reason": "Готовые потоки: пересчёт договорной ставки недоступен."
+          }
+        },
+        "excluded": {},
+        "coverage_complete": true,
+        "warnings": [],
+        "portfolio": {
+          "values": {
+            "-200": {
+              "0": 91.3121256432185
+            },
+            "-100": {
+              "0": 90.48670227977787
+            },
+            "0": {
+              "0": 89.66887074271229
+            },
+            "100": {
+              "0": 88.85856013420728
+            },
+            "200": {
+              "0": 88.0557002272079
+            }
+          },
+          "eligible": false,
+          "eligible_count": 0,
+          "valued_count": 1,
+          "reason": "У оценённых сделок нет доступного пересчёта потока."
+        },
+        "date": "2026-02-02",
+        "curve_version": "2",
+        "curve_id": "10"
+      }
+    },
+    "history": {
+      "status": "insufficient",
+      "reason": "Для обучения нужен хотя бы один ранний переход, разделяющий переход и два поздних перехода с 6 и более пригодными общими сделками в каждом.",
+      "snapshot_count": 2,
+      "observed_transitions": 1
+    },
+    "levels": [-200, -100, 0, 100, 200],
+    "components": {
+      "new": "Новые сделки",
+      "exited": "Выбывшие сделки",
+      "payments": "Прошедшие платежи",
+      "time": "Ход времени по оставшимся потокам",
+      "curve": "Обновление кривой",
+      "flows": "Изменение прогнозных потоков",
+      "residual": "Остаток"
+    },
+    "features": {
+      "outstanding": "Остаток долга, ₽",
+      "term_years": "Срок до погашения, годы",
+      "annual_rate_pct": "Исходная ставка договора, %",
+      "contract_move_pp": "Сдвиг договорной ставки, п.п.",
+      "curve_move_pp": "Сдвиг кривой на срок до погашения, п.п.",
+      "payment_type": "Тип графика",
+      "rate_type": "Тип ставки"
+    },
+    "comparisons": [
+      {
+        "date_a": "2026-01-02",
+        "date_b": "2026-01-02",
+        "pv_a": 89.63815830238767,
+        "pv_b": 89.63815830238767,
+        "delta": 0.0,
+        "relative_delta": 0.0,
+        "counts": {
+          "common": 1,
+          "new": 0,
+          "exited": 0,
+          "excluded": 0
+        },
+        "components": {
+          "new": 0.0,
+          "exited": 0.0,
+          "payments": 0.0,
+          "time": 0.0,
+          "curve": 0.0,
+          "flows": 0.0,
+          "residual": 0.0
+        },
+        "complete": true,
+        "warnings": [],
+        "deals": [
+          {
+            "deal_id": "101",
+            "status": "common",
+            "pv_a": 89.63815830238767,
+            "pv_b": 89.63815830238767,
+            "contribution": 0.0,
+            "factors": {
+              "payments": 0.0,
+              "time": 0.0,
+              "curve": 0.0,
+              "flows": 0.0
+            },
+            "reason": null,
+            "repayment_pv": {
+              "scheduled_principal_pv": 0.0,
+              "prepayment_pv": 0.0,
+              "other_expired_pv": 0.0,
+              "prepayment_observed": false
+            },
+            "schedule_comparison": {
+              "from": "2026-01-02",
+              "to": "2026-01-02",
+              "passed": {
+                "principal": 0.0,
+                "interest": 0.0,
+                "prepayment": 0.0,
+                "subsidy": 0.0
+              },
+              "passed_events": 0,
+              "old_remaining_events": 1,
+              "new_remaining_events": 1,
+              "changed_keys": 0,
+              "max_amount_difference": 0.0
+            }
+          }
+        ],
+        "ranking": [
+          {
+            "factor": "new",
+            "amount": 0.0
+          },
+          {
+            "factor": "exited",
+            "amount": 0.0
+          },
+          {
+            "factor": "payments",
+            "amount": 0.0
+          },
+          {
+            "factor": "time",
+            "amount": 0.0
+          },
+          {
+            "factor": "curve",
+            "amount": 0.0
+          },
+          {
+            "factor": "flows",
+            "amount": 0.0
+          }
+        ],
+        "curve_a": "1",
+        "curve_b": "1",
+        "attribution_order": ["2026-01-02", "2026-01-02"],
+        "tolerance_rub": 0.01,
+        "composition": {
+          "a": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9945205479452055
+          },
+          "b": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9945205479452055
+          },
+          "delta": {
+            "outstanding": 0.0,
+            "weighted_rate": 0.0,
+            "weighted_years": 0.0
+          },
+          "complete": true,
+          "new_deals": [],
+          "new_deals_date": "2026-01-02",
+          "new_groups": [],
+          "repayment": {
+            "scheduled_principal_pv": 0.0,
+            "prepayment_pv": 0.0,
+            "other_expired_pv": 0.0,
+            "closure_pv": 0.0,
+            "prepayment_observed": false,
+            "unconfirmed_closures": 0
+          }
+        },
+        "node_effects": [
+          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+          0.0, 0.0, 0.0, 0.0, 0.0
+        ],
+        "explanation": "Оценённые сделки дают нулевое изменение."
+      },
+      {
+        "date_a": "2026-01-02",
+        "date_b": "2026-02-02",
+        "pv_a": 89.63815830238767,
+        "pv_b": 89.66887074271229,
+        "delta": 0.030712440324620616,
+        "relative_delta": 0.0003426268556412603,
+        "counts": {
+          "common": 1,
+          "new": 0,
+          "exited": 0,
+          "excluded": 0
+        },
+        "components": {
+          "new": 0.0,
+          "exited": 0.0,
+          "payments": 0.0,
+          "time": 0.8485439773902215,
+          "curve": -0.8178315370656009,
+          "flows": 0.0,
+          "residual": 0.0
+        },
+        "complete": true,
+        "warnings": [],
+        "deals": [
+          {
+            "deal_id": "101",
+            "status": "common",
+            "pv_a": 89.63815830238767,
+            "pv_b": 89.66887074271229,
+            "contribution": 0.030712440324620616,
+            "factors": {
+              "payments": 0.0,
+              "time": 0.8485439773902215,
+              "curve": -0.8178315370656009,
+              "flows": 0.0
+            },
+            "reason": null,
+            "repayment_pv": {
+              "scheduled_principal_pv": 0.0,
+              "prepayment_pv": 0.0,
+              "other_expired_pv": 0.0,
+              "prepayment_observed": false
+            },
+            "schedule_comparison": {
+              "from": "2026-01-02",
+              "to": "2026-02-02",
+              "passed": {
+                "principal": 0.0,
+                "interest": 0.0,
+                "prepayment": 0.0,
+                "subsidy": 0.0
+              },
+              "passed_events": 0,
+              "old_remaining_events": 1,
+              "new_remaining_events": 1,
+              "changed_keys": 0,
+              "max_amount_difference": 0.0
+            }
+          }
+        ],
+        "ranking": [
+          {
+            "factor": "time",
+            "amount": 0.8485439773902215
+          },
+          {
+            "factor": "curve",
+            "amount": -0.8178315370656009
+          },
+          {
+            "factor": "new",
+            "amount": 0.0
+          },
+          {
+            "factor": "exited",
+            "amount": 0.0
+          },
+          {
+            "factor": "payments",
+            "amount": 0.0
+          },
+          {
+            "factor": "flows",
+            "amount": 0.0
+          }
+        ],
+        "curve_a": "1",
+        "curve_b": "2",
+        "attribution_order": ["2026-01-02", "2026-02-02"],
+        "tolerance_rub": 0.01,
+        "composition": {
+          "a": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9945205479452055
+          },
+          "b": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9095890410958904
+          },
+          "delta": {
+            "outstanding": 0.0,
+            "weighted_rate": 0.0,
+            "weighted_years": -0.08493150684931505
+          },
+          "complete": true,
+          "new_deals": [],
+          "new_deals_date": "2026-02-02",
+          "new_groups": [],
+          "repayment": {
+            "scheduled_principal_pv": 0.0,
+            "prepayment_pv": 0.0,
+            "other_expired_pv": 0.0,
+            "closure_pv": 0.0,
+            "prepayment_observed": false,
+            "unconfirmed_closures": 0
+          }
+        },
+        "node_effects": [
+          -0.0, -0.0, -0.2488200935057744, -0.5690114435598312, -0.0, -0.0,
+          -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0,
+          -0.0, -0.0
+        ],
+        "explanation": "Наибольший вклад по модулю: Ход времени по оставшимся потокам."
+      },
+      {
+        "date_a": "2026-02-02",
+        "date_b": "2026-01-02",
+        "pv_a": 89.66887074271229,
+        "pv_b": 89.63815830238767,
+        "delta": -0.030712440324620616,
+        "relative_delta": -0.00034250950268732727,
+        "counts": {
+          "common": 1,
+          "new": 0,
+          "exited": 0,
+          "excluded": 0
+        },
+        "components": {
+          "new": 0.0,
+          "exited": 0.0,
+          "payments": 0.0,
+          "time": -0.8485439773902215,
+          "curve": 0.8178315370656009,
+          "flows": 0.0,
+          "residual": 0.0
+        },
+        "complete": true,
+        "warnings": [
+          "Для обратного перехода показаны вклады прямого перехода с обратным знаком."
+        ],
+        "deals": [
+          {
+            "deal_id": "101",
+            "status": "common",
+            "pv_a": 89.66887074271229,
+            "pv_b": 89.63815830238767,
+            "contribution": -0.030712440324620616,
+            "factors": {
+              "payments": -0.0,
+              "time": -0.8485439773902215,
+              "curve": 0.8178315370656009,
+              "flows": -0.0
+            },
+            "reason": null,
+            "repayment_pv": {
+              "scheduled_principal_pv": -0.0,
+              "prepayment_pv": -0.0,
+              "other_expired_pv": -0.0,
+              "prepayment_observed": false
+            },
+            "schedule_comparison": {
+              "from": "2026-01-02",
+              "to": "2026-02-02",
+              "passed": {
+                "principal": 0.0,
+                "interest": 0.0,
+                "prepayment": 0.0,
+                "subsidy": 0.0
+              },
+              "passed_events": 0,
+              "old_remaining_events": 1,
+              "new_remaining_events": 1,
+              "changed_keys": 0,
+              "max_amount_difference": 0.0
+            }
+          }
+        ],
+        "ranking": [
+          {
+            "factor": "time",
+            "amount": -0.8485439773902215
+          },
+          {
+            "factor": "curve",
+            "amount": 0.8178315370656009
+          },
+          {
+            "factor": "new",
+            "amount": 0.0
+          },
+          {
+            "factor": "exited",
+            "amount": 0.0
+          },
+          {
+            "factor": "payments",
+            "amount": 0.0
+          },
+          {
+            "factor": "flows",
+            "amount": 0.0
+          }
+        ],
+        "curve_a": "2",
+        "curve_b": "1",
+        "attribution_order": ["2026-01-02", "2026-02-02"],
+        "tolerance_rub": 0.01,
+        "composition": {
+          "a": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9095890410958904
+          },
+          "b": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9945205479452055
+          },
+          "delta": {
+            "outstanding": 0.0,
+            "weighted_rate": 0.0,
+            "weighted_years": 0.08493150684931505
+          },
+          "complete": true,
+          "new_deals": [],
+          "new_deals_date": "2026-02-02",
+          "new_groups": [],
+          "repayment": {
+            "scheduled_principal_pv": 0.0,
+            "prepayment_pv": 0.0,
+            "other_expired_pv": 0.0,
+            "closure_pv": 0.0,
+            "prepayment_observed": false,
+            "unconfirmed_closures": 0
+          }
+        },
+        "node_effects": [
+          0.0, 0.0, 0.2488200935057744, 0.5690114435598312, 0.0, 0.0, 0.0, 0.0,
+          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        ],
+        "explanation": "Наибольший вклад по модулю: Ход времени по оставшимся потокам."
+      },
+      {
+        "date_a": "2026-02-02",
+        "date_b": "2026-02-02",
+        "pv_a": 89.66887074271229,
+        "pv_b": 89.66887074271229,
+        "delta": 0.0,
+        "relative_delta": 0.0,
+        "counts": {
+          "common": 1,
+          "new": 0,
+          "exited": 0,
+          "excluded": 0
+        },
+        "components": {
+          "new": 0.0,
+          "exited": 0.0,
+          "payments": 0.0,
+          "time": 0.0,
+          "curve": 0.0,
+          "flows": 0.0,
+          "residual": 0.0
+        },
+        "complete": true,
+        "warnings": [],
+        "deals": [
+          {
+            "deal_id": "101",
+            "status": "common",
+            "pv_a": 89.66887074271229,
+            "pv_b": 89.66887074271229,
+            "contribution": 0.0,
+            "factors": {
+              "payments": 0.0,
+              "time": 0.0,
+              "curve": 0.0,
+              "flows": 0.0
+            },
+            "reason": null,
+            "repayment_pv": {
+              "scheduled_principal_pv": 0.0,
+              "prepayment_pv": 0.0,
+              "other_expired_pv": 0.0,
+              "prepayment_observed": false
+            },
+            "schedule_comparison": {
+              "from": "2026-02-02",
+              "to": "2026-02-02",
+              "passed": {
+                "principal": 0.0,
+                "interest": 0.0,
+                "prepayment": 0.0,
+                "subsidy": 0.0
+              },
+              "passed_events": 0,
+              "old_remaining_events": 1,
+              "new_remaining_events": 1,
+              "changed_keys": 0,
+              "max_amount_difference": 0.0
+            }
+          }
+        ],
+        "ranking": [
+          {
+            "factor": "new",
+            "amount": 0.0
+          },
+          {
+            "factor": "exited",
+            "amount": 0.0
+          },
+          {
+            "factor": "payments",
+            "amount": 0.0
+          },
+          {
+            "factor": "time",
+            "amount": 0.0
+          },
+          {
+            "factor": "curve",
+            "amount": 0.0
+          },
+          {
+            "factor": "flows",
+            "amount": 0.0
+          }
+        ],
+        "curve_a": "2",
+        "curve_b": "2",
+        "attribution_order": ["2026-02-02", "2026-02-02"],
+        "tolerance_rub": 0.01,
+        "composition": {
+          "a": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9095890410958904
+          },
+          "b": {
+            "count": 1,
+            "outstanding": 100.0,
+            "weighted_rate": 0.1,
+            "weighted_years": 0.9095890410958904
+          },
+          "delta": {
+            "outstanding": 0.0,
+            "weighted_rate": 0.0,
+            "weighted_years": 0.0
+          },
+          "complete": true,
+          "new_deals": [],
+          "new_deals_date": "2026-02-02",
+          "new_groups": [],
+          "repayment": {
+            "scheduled_principal_pv": 0.0,
+            "prepayment_pv": 0.0,
+            "other_expired_pv": 0.0,
+            "closure_pv": 0.0,
+            "prepayment_observed": false,
+            "unconfirmed_closures": 0
+          }
+        },
+        "node_effects": [
+          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+          0.0, 0.0, 0.0, 0.0, 0.0
+        ],
+        "explanation": "Оценённые сделки дают нулевое изменение."
+      }
+    ],
+    "comparison": {
+      "date_a": "2026-01-02",
+      "date_b": "2026-02-02",
+      "pv_a": 89.63815830238767,
+      "pv_b": 89.66887074271229,
+      "delta": 0.030712440324620616,
+      "relative_delta": 0.0003426268556412603,
+      "counts": {
+        "common": 1,
+        "new": 0,
+        "exited": 0,
+        "excluded": 0
+      },
+      "components": {
+        "new": 0.0,
+        "exited": 0.0,
+        "payments": 0.0,
+        "time": 0.8485439773902215,
+        "curve": -0.8178315370656009,
+        "flows": 0.0,
+        "residual": 0.0
+      },
+      "complete": true,
+      "warnings": [],
+      "deals": [
+        {
+          "deal_id": "101",
+          "status": "common",
+          "pv_a": 89.63815830238767,
+          "pv_b": 89.66887074271229,
+          "contribution": 0.030712440324620616,
+          "factors": {
+            "payments": 0.0,
+            "time": 0.8485439773902215,
+            "curve": -0.8178315370656009,
+            "flows": 0.0
+          },
+          "reason": null,
+          "repayment_pv": {
+            "scheduled_principal_pv": 0.0,
+            "prepayment_pv": 0.0,
+            "other_expired_pv": 0.0,
+            "prepayment_observed": false
+          },
+          "schedule_comparison": {
+            "from": "2026-01-02",
+            "to": "2026-02-02",
+            "passed": {
+              "principal": 0.0,
+              "interest": 0.0,
+              "prepayment": 0.0,
+              "subsidy": 0.0
+            },
+            "passed_events": 0,
+            "old_remaining_events": 1,
+            "new_remaining_events": 1,
+            "changed_keys": 0,
+            "max_amount_difference": 0.0
+          }
+        }
+      ],
+      "ranking": [
+        {
+          "factor": "time",
+          "amount": 0.8485439773902215
+        },
+        {
+          "factor": "curve",
+          "amount": -0.8178315370656009
+        },
+        {
+          "factor": "new",
+          "amount": 0.0
+        },
+        {
+          "factor": "exited",
+          "amount": 0.0
+        },
+        {
+          "factor": "payments",
+          "amount": 0.0
+        },
+        {
+          "factor": "flows",
+          "amount": 0.0
+        }
+      ],
+      "curve_a": "1",
+      "curve_b": "2",
+      "attribution_order": ["2026-01-02", "2026-02-02"],
+      "tolerance_rub": 0.01,
+      "composition": {
+        "a": {
+          "count": 1,
+          "outstanding": 100.0,
+          "weighted_rate": 0.1,
+          "weighted_years": 0.9945205479452055
+        },
+        "b": {
+          "count": 1,
+          "outstanding": 100.0,
+          "weighted_rate": 0.1,
+          "weighted_years": 0.9095890410958904
+        },
+        "delta": {
+          "outstanding": 0.0,
+          "weighted_rate": 0.0,
+          "weighted_years": -0.08493150684931505
+        },
+        "complete": true,
+        "new_deals": [],
+        "new_deals_date": "2026-02-02",
+        "new_groups": [],
+        "repayment": {
+          "scheduled_principal_pv": 0.0,
+          "prepayment_pv": 0.0,
+          "other_expired_pv": 0.0,
+          "closure_pv": 0.0,
+          "prepayment_observed": false,
+          "unconfirmed_closures": 0
+        }
+      },
+      "node_effects": [
+        -0.0, -0.0, -0.2488200935057744, -0.5690114435598312, -0.0, -0.0, -0.0,
+        -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0
+      ],
+      "explanation": "Наибольший вклад по модулю: Ход времени по оставшимся потокам."
+    },
+    "shifts": [
+      {
+        "date": "2026-01-02",
+        "complete": true,
+        "values": [
+          {
+            "bps": -200,
+            "pv": 91.43869997445387
+          },
+          {
+            "bps": -100,
+            "pv": 90.5339468847852
+          },
+          {
+            "bps": 0,
+            "pv": 89.63815830238767
+          },
+          {
+            "bps": 100,
+            "pv": 88.75124531238221
+          },
+          {
+            "bps": 200,
+            "pv": 87.87311988248953
+          }
+        ]
+      },
+      {
+        "date": "2026-02-02",
+        "complete": true,
+        "values": [
+          {
+            "bps": -200,
+            "pv": 91.3121256432185
+          },
+          {
+            "bps": -100,
+            "pv": 90.48670227977787
+          },
+          {
+            "bps": 0,
+            "pv": 89.66887074271229
+          },
+          {
+            "bps": 100,
+            "pv": 88.85856013420728
+          },
+          {
+            "bps": 200,
+            "pv": 88.0557002272079
+          }
+        ]
+      }
+    ],
+    "parallel_shift": {
+      "date": "2026-02-02",
+      "market_bps": 0,
+      "pv_base": 89.66887074271229,
+      "pv_stress": 89.66887074271229,
+      "delta": 0.0,
+      "count": 1,
+      "complete": true
+    },
+    "provenance": {
+      "dataset_id": "loans",
+      "dashboard_revision": "57a341c6e9afff28299c2bdc912d6a93a9be4615",
+      "synthetic": false,
+      "curve_source": "mart.v_irrbb_curve · cbr/zcyc/RUB",
+      "curves": [
+        {
+          "date": "2026-01-02",
+          "id": "10",
+          "version": "1"
+        },
+        {
+          "date": "2026-02-02",
+          "id": "10",
+          "version": "2"
+        }
+      ],
+      "team_runs": [
+        {
+          "run_id": "10000000-0000-0000-0000-000000000001",
+          "snapshot_id": "snap-a",
+          "as_of": "2026-01-02",
+          "revision": "revision-2026-01-02"
+        },
+        {
+          "run_id": "10000000-0000-0000-0000-000000000002",
+          "snapshot_id": "snap-b",
+          "as_of": "2026-02-02",
+          "revision": "revision-2026-02-02"
+        }
+      ]
+    },
+    "assistant_available": false
+  }
+}

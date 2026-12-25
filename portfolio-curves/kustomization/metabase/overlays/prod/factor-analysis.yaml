@@ -1,0 +1,29 @@
+# Included by the manual promotion only after the matched images have been tested.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metabase
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: MB_PORTFOLIO_PROXY_ENABLED
+              value: "true"
+            - name: MB_PORTFOLIO_PROXY_RESTRICTED
+              value: "true"
+            - name: MB_PORTFOLIO_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: portfolio-gateway
+                  key: url
+                  optional: false
+        - name: factor-analysis
+          env:
+            - name: DATABASE_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: factor-analysis-db
+                  key: DATABASE_DSN
+                  optional: false

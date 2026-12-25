@@ -1,0 +1,32 @@
+name: t1-factor-analysis-demo
+
+services:
+  metabase:
+    build:
+      context: ./metabase
+      args:
+        MB_EDITION: oss
+        VERSION: v0.65.0-curves.local
+    ports:
+      - "127.0.0.1:3330:3000"
+    environment:
+      MB_SITE_URL: http://localhost:3330
+      MB_PORTFOLIO_GATEWAY_URL: ${MB_PORTFOLIO_GATEWAY_URL:-}
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_PORTFOLIO_PROXY_ENABLED: ${MB_PORTFOLIO_PROXY_ENABLED:-false}
+    volumes:
+      - metabase-data:/metabase-data
+  factor-analysis:
+    build:
+      context: ./factor-analysis/portfolio-dashboard
+    network_mode: service:metabase
+    depends_on:
+      - metabase
+    environment:
+      DATABASE_DSN: ${DATABASE_DSN:-}
+      MAI_API_KEY: ${MAI_API_KEY:-}
+      MAI_ANALYSIS_MODEL: ${MAI_ANALYSIS_MODEL:-qwen3.8-flash-next}
+
+volumes:
+  metabase-data:

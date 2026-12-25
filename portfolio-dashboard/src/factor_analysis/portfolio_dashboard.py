@@ -108,22 +108,30 @@ def build_portfolio_dashboard(out, dataset_path=None, team_specs=None, team_kind
     return render_portfolio(directory, dataset, control is not None)
 
 
-def render_portfolio(directory, dataset, control=False, *, paired_control=False):
+def dashboard_payload(dataset, *, all_pairs=True):
+    """Calculate the native report and shared CLI exports without rendering a page."""
     curve_history = dataset.manifest.get("curve_history")
     team_specs = dataset.manifest.get("team_import")
     methods = dict(METHODS)
     if curve_history:
         methods["valuation"] = "Команда 2 · RUB base · DF = exp(−r × t), линейная интерполяция DF, ACT/365, плоские края"
         methods["scenarios"] = "Параллельный сдвиг узлов и пересчёт оставшегося графика с начала открытого периода"
+    elif dataset.manifest.get("team_runs") or dataset.manifest.get("curve_source"):
+        methods["valuation"] = "Команда 2 · RUB base · линейная интерполяция DF, ACT/365, плоские края"
+        methods["scenarios"] = "Параллельный сдвиг узлов кривой при заданных потоках"
     elif team_specs:
         methods["valuation"] = "PV будущих потоков, ACT/365, линейная интерполяция DF/100 из базового прогона, края постоянны"
         methods["scenarios"] = "Сдвиг узловых непрерывных ставок через DF; договор: фиксированный RGM, вся длина процентного периода"
     dates = [day.isoformat() for day in dataset.dates]
     snapshots = {day.isoformat(): snapshot(dataset, day) for day in dataset.dates}
     comparisons = {}
-    for a, b in product(dates, repeat=2):
+    default_a = dates[0] if curve_history else dates[max(0, len(dates) - 2)]
+    default_b = dates[-1]
+    pairs = product(dates, repeat=2) if all_pairs else [(default_a, default_b)]
+    for a, b in pairs:
         result = compare(snapshots[a], snapshots[b])
-        if curve_history:
+        if curve_history or (dataset.manifest.get("team_runs") and
+                             snapshots[a]["curve"]["tenors"] == snapshots[b]["curve"]["tenors"]):
             result["node_effects"] = curve_attribution(snapshots[a], snapshots[b], result)
         comparisons[f"{a}/{b}"] = {**result, "explanation": explanation(result)}
     scenario_data = {day: scenarios(snap) for day, snap in snapshots.items()}
@@ -141,13 +149,20 @@ def render_portfolio(directory, dataset, control=False, *, paired_control=False)
                                          "curve_version": snap["curve"]["curve_version"]}
                                    for day, snap in snapshots.items()},
                 "methods": methods, "history_level": "deal/adjacent_periods", "history_target_unit": "RUB"}
-    default_a, default_b = dates[max(0, len(dates) - 2)], dates[-1]
-    if curve_history:
-        default_a = dates[0]
-    result = comparisons[f"{default_a}/{default_b}"]
     payload = {"manifest": metadata, "dates": dates, "default_a": default_a, "default_b": default_b,
                "snapshots": snapshots, "comparisons": comparisons, "scenarios": scenario_data,
                "history": diagnostics, "levels": LEVELS, "components": COMPONENTS, "features": features}
+    return payload, history
+
+
+def render_portfolio(directory, dataset, control=False, *, paired_control=False):
+    payload, history = dashboard_payload(dataset)
+    metadata, features = payload["manifest"], payload["features"]
+    curve_history = metadata.get("curve_history")
+    methods = metadata["methods"]
+    default_a, default_b = payload["default_a"], payload["default_b"]
+    result = payload["comparisons"][f"{default_a}/{default_b}"]
+    scenario_data, diagnostics = payload["scenarios"], payload["history"]
     directory.mkdir(parents=True, exist_ok=True)
     identity = {"dataset_id": metadata["dataset_id"], "source": metadata["source"],
                 "currency": metadata["currency"]}

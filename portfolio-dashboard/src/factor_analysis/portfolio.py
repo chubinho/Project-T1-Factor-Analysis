@@ -108,6 +108,8 @@ def schedule_comparison(before, after, start, end):
 
 
 def compare(a, b):
+    from .portfolio_metrics import repayment_pv
+
     day_a, day_b = date.fromisoformat(a["date"]), date.fromisoformat(b["date"])
     if day_a > day_b:
         reverse = compare(b, a)
@@ -116,6 +118,10 @@ def compare(a, b):
                     "contribution": -row["contribution"] if row["contribution"] is not None else None,
                     "factors": {key: -amount for key, amount in row["factors"].items()}}
                    for row in reverse["deals"]]
+        for row in details:
+            if "repayment_pv" in row:
+                row["repayment_pv"] = {key: (value if type(value) is bool else -value)
+                                       for key, value in row["repayment_pv"].items()}
         return summarize(a, b, details, attribution_order=reverse["attribution_order"])
     details = []
     for key in sorted(a["deals"].keys() | b["deals"].keys()):
@@ -142,12 +148,15 @@ def compare(a, b):
         row = {"deal_id": key, "status": status, "pv_a": pv_a, "pv_b": pv_b,
                "contribution": contribution, "factors": factors, "reason": reason}
         if status == "common":
+            row["repayment_pv"] = repayment_pv(before, day_a, day_b, a["curve"])
             row["schedule_comparison"] = schedule_comparison(before, after, day_a, day_b)
         details.append(row)
     return summarize(a, b, details, attribution_order=[a["date"], b["date"]])
 
 
 def summarize(a, b, details, attribution_order):
+    from .portfolio_metrics import composition
+
     details.sort(key=lambda row: -(abs(row["contribution"]) if row["contribution"] is not None else -1))
     included = [row for row in details if row["contribution"] is not None]
     pv_a = math.fsum(row["pv_a"] for row in included) if included else None
@@ -180,7 +189,8 @@ def summarize(a, b, details, attribution_order):
             "relative_delta": delta / abs(pv_a) if pv_a else None, "counts": counts, "components": components,
             "complete": complete, "warnings": list(dict.fromkeys(warnings)), "deals": details, "ranking": ranking,
             "curve_a": a["curve"]["curve_version"], "curve_b": b["curve"]["curve_version"],
-            "attribution_order": attribution_order, "tolerance_rub": TOLERANCE}
+            "attribution_order": attribution_order, "tolerance_rub": TOLERANCE,
+            "composition": composition(a, b, details, attribution_order)}
 
 
 def shifted_cashflows(deal, shift_bps):
@@ -227,6 +237,8 @@ def rgm_cashflows(deal, rate):
 
 
 def rebuild_issue(deal):
+    if deal.get("annual_rate") is None:
+        return "Неизвестна полная договорная ставка."
     if deal.get("team_rgm"):
         if deal["warning"]:
             return deal["warning"]
@@ -243,7 +255,7 @@ def rebuild_issue(deal):
         return "Готовые потоки: пересчёт договорной ставки недоступен."
     expected, actual = defaultdict(list), defaultdict(list)
     for row in rebuild_schedule(deal, deal["annual_rate"]):
-        for kind in ("principal", "interest"):
+        for kind in ("principal", "interest", "prepayment"):
             expected[row["payment_date"], kind].append(row[kind])
     for row in deal["flows"]:
         actual[row["payment_date"], row["flow_type"]].append(row["amount"])

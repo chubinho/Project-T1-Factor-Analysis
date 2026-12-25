@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metabase
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: MB_PORTFOLIO_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: portfolio-gateway
+                  key: url
+                  optional: true
+        - name: factor-analysis
+          image: registry.faberge-eggs.ru/curves/factor-analysis
+          env:
+            - name: DATABASE_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: factor-analysis-db
+                  key: DATABASE_DSN
+                  optional: true
+            - name: MAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: metabase-mai-judge
+                  key: MAI_API_KEY
+                  optional: true
+            - name: TMPDIR
+              value: /work
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8767/health', timeout=2).close()"
+            timeoutSeconds: 4
+            periodSeconds: 15
+          volumeMounts:
+            - name: factor-analysis-work
+              mountPath: /work
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 768Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: factor-analysis-work
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi

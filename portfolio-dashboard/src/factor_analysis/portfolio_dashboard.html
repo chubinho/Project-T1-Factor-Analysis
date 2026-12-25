@@ -199,6 +199,79 @@ function teamAudit(c) {
       портфель ${esc(q.portfolio_id)} · ${q.base_nodes} узлов base · относительная погрешность узлов ${q.max_node_relative_error.toExponential(2)}. ${esc(q.version_source)}</p>`).join("")}
     </details></details>`;
 }
+function compositionPanel(c) {
+  const x = c.composition;
+  const percent = value => value == null ? "—" : fmt.format(value * 100) + "%";
+  const years = value => value == null ? "—" : fmt.format(value) + " г.";
+  const r = x.repayment;
+  const profileRows = [
+    row([cell("Средневзвешенная ставка"), cell(percent(x.a.weighted_rate)), cell(percent(x.b.weighted_rate)),
+         cell(x.delta.weighted_rate == null ? "—" : fmt.format(x.delta.weighted_rate * 100) + " п.п.")]),
+    row([cell("Средневзвешенный оставшийся срок"), cell(years(x.a.weighted_years)), cell(years(x.b.weighted_years)),
+         cell(years(x.delta.weighted_years))]),
+    row([cell("Непогашенный долг"), cell(money(x.a.outstanding)), cell(money(x.b.outstanding)),
+         cell(signed(x.delta.outstanding))]),
+  ];
+  return `<div class="grid split">
+    <div class="panel"><h2>Профиль портфеля</h2>
+      ${table(["Показатель", "A", "B", "Изменение"], profileRows)}
+      <small>Веса по непогашенному долгу активных сделок.</small>
+      ${x.complete ? "" : warn("Показатели рассчитаны по доступным сделкам.")}</div>
+    <div class="panel"><h2>Погашения и закрытия</h2>
+      ${table(["Часть разложения", "Вклад в PV"], [
+        row([cell("Плановое погашение тела по графику A или раннего среза"), cell(signed(r.scheduled_principal_pv))]),
+        row([cell("Досрочное погашение по данным графика"), cell(r.prepayment_observed ? signed(r.prepayment_pv) : "Нет подтверждённых данных")]),
+        row([cell("Прочие прошедшие потоки"), cell(signed(r.other_expired_pv))]),
+        row([cell("Полное закрытие сделок"), cell(signed(r.closure_pv))]),
+      ])}
+      <small>Первые три строки раскрывают вклад прошедших платежей по общим сделкам. Закрытия входят в изменение состава. Даты и суммы по графику не подтверждают фактическую оплату.</small></div>
+    </div>
+    <div class="panel"><h2>Новые сделки на ${esc(x.new_deals_date)}</h2>
+      ${x.new_groups.length ? table(["Продукт", "График", "Ставка", "Сделок", "Остаток", "Средняя ставка", "Оставшийся срок", "Вклад в PV"],
+        x.new_groups.map(g => row([cell(g.product ?? "—"), cell(paymentTypes[g.payment_type] ?? g.payment_type), cell(g.rate_type), cell(g.count),
+          cell(money(g.outstanding)), cell(percent(g.weighted_rate)), cell(years(g.weighted_years)), cell(signed(g.contribution))]))) :
+        "<p>Нет оценённых новых сделок.</p>"}
+      ${x.new_deals.length ? `<details><summary>По сделкам · ${x.new_deals.length}</summary>${
+        table(["Сделка", "Остаток", "Ставка", "Дата окончания", "Вклад в PV"], x.new_deals.map(deal =>
+          row([cell(deal.deal_id), cell(money(deal.outstanding)), cell(percent(deal.annual_rate)),
+               cell(deal.maturity), cell(signed(deal.contribution))])))}</details>` : ""}</div>`;
+}
+
+function bindParallelShift(c) {
+  const form = byId("parallel-shift");
+  const snap = data.snapshots[c.date_b];
+  const curve = snap.curve;
+  const deals = Object.values(snap.deals).filter(deal => deal.status === "active" && deal.pv != null);
+  const base = deals.reduce((sum, deal) => sum + deal.pv, 0);
+  const day = Date.parse(snap.date);
+  const flows = deals.flatMap(deal => deal.flows.map(flow =>
+    [(Date.parse(flow.payment_date) - day) / 86400000 / 365, flow.amount]));
+  function calculate() {
+    const bps = form.elements.bps.valueAsNumber;
+    if (!form.checkValidity()) return;
+    if (!deals.length) {
+      form.querySelector("output").textContent = "Нет сделок для оценки.";
+      return;
+    }
+    const ids = curve.tenors;
+    const shifted = curve.discount_factors?.map((df, i) => df * Math.exp(-bps * ids[i] / 10000));
+    const nodes = shifted ?? curve.rates;
+    const stressed = bps === 0 ? base : flows.reduce((sum, [term, amount]) => {
+      const right = ids.findIndex(value => value >= term);
+      let value;
+      if (right < 0) value = nodes.at(-1);
+      else if (right === 0) value = nodes[0];
+      else value = nodes[right - 1] + (nodes[right] - nodes[right - 1]) *
+        (term - ids[right - 1]) / (ids[right] - ids[right - 1]);
+      return sum + amount * (shifted ? value : Math.exp(-(value + bps / 10000) * term));
+    }, 0);
+    form.querySelector("output").textContent =
+      `Базовый PV ${money(base)} · PV со сдвигом ${money(stressed)} · ΔPV ${signed(stressed - base)}`;
+  }
+  form.onsubmit = event => { event.preventDefault(); calculate(); };
+  calculate();
+}
+
 function renderComparison() {
   const c = currentComparison();
   const max = Math.max(1, ...Object.values(c.components).map(value => Math.abs(value ?? 0)));
@@ -230,6 +303,13 @@ function renderComparison() {
     <p class="info">${esc(describeChange(c))}</p>
     <details class="panel" id="answers"></details>
     ${pathCharts(c)}
+    ${compositionPanel(c)}
+    <div class="panel"><h2>Параллельный сдвиг кривой на дату B</h2>
+      <form id="parallel-shift" class="actions">
+        <label>Сдвиг, б.п. <input name="bps" type="number" min="0" max="10000" step="any" value="100" required></label>
+        <button>Рассчитать</button><output aria-live="polite"></output>
+      </form>${!c.complete || Object.values(data.snapshots[c.date_b].deals).some(deal => deal.error || deal.warning) ?
+        warn("Оценка охватывает доступные активные сделки на дату B.") : ""}</div>
     <div class="grid split">
       <div class="panel"><h2>Вклады в изменение</h2>${contributionBars}
         <small>Порядок расчёта: состав → прошедшие платежи (PV на раннюю дату) → ход времени → кривая → прогноз потоков. Порядок влияет на распределение совместных эффектов.</small>
@@ -250,6 +330,7 @@ function renderComparison() {
   });
   byId("export-compare").onclick = () => exportComparison(c, false);
   byId("export-deals").onclick = () => exportComparison(c, true);
+  bindParallelShift(c);
   byId("export-comparison-json").onclick = () => download("comparison.json",
     JSON.stringify({manifest:data.manifest, comparison:c},null,2),"application/json");
   byId("comparison").querySelectorAll("[data-deal]").forEach(button => button.onclick = () => {
@@ -315,7 +396,7 @@ function renderDeal(c, focus) {
     ${table(["Характеристика", c.date_a, c.date_b], [
       row([cell("Остаток долга"), cell(money(left?.outstanding), "num"), cell(money(right?.outstanding), "num")]),
       row([cell("Договорная ставка"), ...[left,right].map(deal =>
-        cell(deal ? fmt.format(deal.annual_rate * 100) + "%" : "—", "num"))]),
+        cell(percent(deal?.annual_rate ?? null), "num"))]),
       row([cell("Тип ставки"), ...[left,right].map(deal => cell(deal ? (deal.rate_type === "fixed" ? "Фиксированная" : "Плавающая") : "—"))]),
       row([cell("Погашение"), cell(left?.maturity), cell(right?.maturity)])
     ])}

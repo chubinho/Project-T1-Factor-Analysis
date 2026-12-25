@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from .sprint3 import DAY_COUNTS, PAYMENT_TYPES, payment_dates, payment_schedule
+from .workbook import round_money
 
 CONVENTION = {"tenor_unit": "years", "rate_unit": "decimal", "compounding": "continuous",
               "day_count": "ACT/365", "interpolation": "linear_flat_edges", "flows": "strictly_future"}
@@ -26,6 +27,19 @@ class Dataset:
     @property
     def dates(self):
         return list(self.manifest["valuation_dates"])
+
+
+def dataset_payload(dataset):
+    """Serialize a validated dataset for upload or replay."""
+    return {
+        "manifest": {**dataset.manifest, "valuation_dates": [
+            {"as_of": str(day), "complete": complete}
+            for day, complete in dataset.manifest["valuation_dates"].items()
+        ]},
+        "deals": [deal for group in dataset.deals.values() for deal in group.values()],
+        "flows": [flow for group in dataset.flows.values() for flow in group],
+        "curves": list(dataset.curves.values()),
+    }
 
 
 def check(condition, location, message):
@@ -112,17 +126,22 @@ def validate(raw, source):
               "ANN, RGM, SIMPLE или external")
         maturity = iso(row["maturity"], f"{where}/maturity")
         number(row["outstanding"], 0, 10**12, f"{where}/outstanding")
-        number(row["annual_rate"], 0, 1, f"{where}/annual_rate")
+        if row["annual_rate"] is not None:
+            number(row["annual_rate"], 0, 1, f"{where}/annual_rate")
         if "calendar" in row:
             check(source == "Календарь", where, "поле calendar зарезервировано для встроенного генератора")
         if "rebuild" in row:
             rebuild = row["rebuild"]
             fields(rebuild, "day_count term_months", f"{where}/rebuild")
             term = rebuild["term_months"]
-            check(row["status"] == "active" and row["rate_type"] == "fixed"
+            check(row["status"] == "active" and row["rate_type"] == "fixed" and row["annual_rate"] is not None
                   and row["payment_type"] in PAYMENT_TYPES and rebuild["day_count"] in tuple(DAY_COUNTS)
                   and type(term) is int and 1 <= term <= 360 and day.year <= 9950,
                   f"{where}/rebuild", "нужен активный фиксированный договор с ANN/RGM/SIMPLE, базой дней и сроком 1–360")
+            if "first_prepayment_share" in rebuild:
+                check(row["payment_type"] == "RGM" and term > 1, where,
+                      "досрочное погашение моделируется для RGM с двумя и более платежами")
+                number(rebuild["first_prepayment_share"], 0, 1, f"{where}/first_prepayment_share")
             check(payment_dates(day, term)[-1] == maturity, f"{where}/rebuild", "срок расходится с maturity")
         if row["status"] == "closed":
             check(row["outstanding"] == 0, f"{where}/outstanding", "закрытая сделка должна иметь нулевой остаток")
@@ -198,17 +217,30 @@ def rebuild_schedule(deal, annual_rate):
         anchor = dates[paid-1] if paid else start
         config = {**initial, "valuation_date": str(anchor), "amount": deal["outstanding"],
                   "annual_rate_pct": annual_rate*100}
-        from .workbook import round_money
         step = round_money(initial["amount"])/len(dates)
         return payment_schedule(config, deal["payment_type"], "ACT/365", 0,
                                 remaining=dates[paid:], principal_step=step)
     setup = deal["rebuild"]
     raw = {"valuation_date": deal["as_of"], "term_months": setup["term_months"],
            "annual_rate_pct": annual_rate * 100, "amount": deal["outstanding"], "rate_type": "fixed"}
-    return payment_schedule(raw, deal["payment_type"], setup["day_count"], 0)
+    rows = payment_schedule(raw, deal["payment_type"], setup["day_count"], 0)
+    share = setup.get("first_prepayment_share", 0)
+    if not share:
+        return rows
+    # Re-amortize the reduced balance on the original dates, also for contract shocks.
+    first = rows[0]
+    extra = round_money(first["closing"] * share)
+    first["prepayment"] = float(extra)
+    first["payment"] = float(round_money(first["payment"]) + extra)
+    first["closing"] = float(round_money(first["closing"]) - extra)
+    remaining = [date.fromisoformat(row["payment_date"]) for row in rows[1:]]
+    tail = {**raw, "valuation_date": first["payment_date"], "amount": first["closing"],
+            "term_months": len(remaining)}
+    return [first, *payment_schedule(tail, deal["payment_type"], setup["day_count"], 0,
+                                     remaining=remaining)]
 
 
-def demo_raw(seed=1206, small=False):
+def demo_raw(seed=1206, small=False, *, prepayment_share=0):
     rng = random.Random(seed)
     dates = [date(2026, 8, 10), date(2026, 9, 10)] if small else payment_dates(date(2026, 3, 10), 9)
     manifest = {"dataset_id": "t1-portfolio-example-v1" if small else "t1-portfolio-demo-v1",
@@ -244,9 +276,11 @@ def demo_raw(seed=1206, small=False):
             if closed:
                 continue
             deal["rebuild"] = {"day_count": "ACT/365", "term_months": term - (offset - join)}
+            if prepayment_share and payment_type == "RGM" and offset == join:
+                deal["rebuild"]["first_prepayment_share"] = prepayment_share
             rows = rebuild_schedule(deal, rate)
             for payment in rows:
-                for kind in ("principal", "interest"):
+                for kind in ("principal", "interest", "prepayment"):
                     if payment[kind]:
                         due = payment["payment_date"]
                         flows.append({"as_of": as_of, "deal_id": deal["deal_id"], "flow_id": f"{due}/{kind}",

@@ -107,11 +107,21 @@ def synthetic_book(dates, count, seed):
 
 
 def build_history(path, count=40, seed=42):
+    _, curves, digest = read_curves(path)
+    return build_calendar(curves, count, seed, f"curve-path-{digest[:12]}", {"csv_sha256": digest})
+
+
+def build_calendar(curves, count, seed, source_id, provenance):
+    """Apply the upstream calendar to a single dated series of base curves."""
     check(1 <= count <= 250, "Размер", "от 1 до 250 договоров для автономного отчёта")
-    dates, curves, digest = read_curves(path)
-    manifest = dict(dataset_id=f"curve-path-{digest[:12]}-{count}-{seed}", schema_version=1,
+    dates = [iso(curve["as_of"], "Дата кривой") for curve in curves]
+    check(len(dates) >= 2 and all(a < b for a, b in zip(dates, dates[1:])),
+          "Кривые", "нужно не менее двух разных дат по возрастанию")
+    terms = curves[0]["tenors"]
+    check(all(curve["tenors"] == terms for curve in curves), "Кривые", "сетка сроков меняется между датами")
+    manifest = dict(dataset_id=f"{source_id}-{count}-{seed}", schema_version=1,
                     source="synthetic", generator_version="calendar-v1", seed=seed, currency="RUB",
-                    convention=TEAM_CONVENTION, curve_history={"csv_sha256": digest, "points": len(curves[0]["rates"]),
+                    convention=TEAM_CONVENTION, curve_history={**provenance, "points": len(terms),
                     "count": count, "origin": "Команда 2 · RUB base", "states": "Синтетические договоры команды 3"},
                     valuation_dates=[dict(as_of=str(d), complete=True) for d in dates])
     deals, flows = [], []

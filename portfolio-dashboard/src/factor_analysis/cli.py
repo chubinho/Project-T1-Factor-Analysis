@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import pandas as pd
 from .analysis import analyze
 from .data import Config, DataError, load_csv, profile
 from .explanation import OllamaProvider, TemplateProvider, explain
+from .mai_provider import MAIProvider
 from .portfolio_dashboard import build_portfolio_dashboard
 from .report import save_report, verify_report, write_json
 from .sprint3 import build_dashboard
@@ -20,6 +22,9 @@ def provider(args):
         if not args.model:
             raise DataError("Для Ollama укажите --model с уже установленной моделью.")
         return OllamaProvider(args.model, args.ollama_url)
+    if args.llm == "mai":
+        return MAIProvider(os.getenv("MAI_API_KEY"), model=args.model or "qwen3.8-flash-next",
+                           ca_file=os.getenv("MAI_CA_FILE") or None)
     return TemplateProvider()
 
 
@@ -40,13 +45,13 @@ def main(argv=None):
     run.add_argument("--config", required=True)
     run.add_argument("--out", default="output/analysis")
     for command in [demo, run]:
-        command.add_argument("--llm", choices=["template", "ollama"], default="template")
+        command.add_argument("--llm", choices=["template", "ollama", "mai"], default="template")
         command.add_argument("--model")
         command.add_argument("--ollama-url", default="http://localhost:11434")
     answer = sub.add_parser("explain", help="Ответ по сохранённому проверяемому отчёту")
     answer.add_argument("report")
     answer.add_argument("--question", default="")
-    answer.add_argument("--llm", choices=["template", "ollama"], default="template")
+    answer.add_argument("--llm", choices=["template", "ollama", "mai"], default="template")
     answer.add_argument("--model")
     answer.add_argument("--ollama-url", default="http://localhost:11434")
     inspect = sub.add_parser("inspect-annuity", help="Проверить предоставленный образец XLSX и выгрузить потоки")
